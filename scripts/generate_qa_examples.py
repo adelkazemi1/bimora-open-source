@@ -10,7 +10,8 @@
   origin) next to valid ones.
 
 No client model, proprietary design or third-party file is used. The location (map conversion) is a placeholder.
-Every GlobalId, timestamp and header field is fixed, so running the script twice produces identical files:
+Every GlobalId, timestamp and header field is fixed, so running the script twice on the same operating system
+produces identical files; across operating systems only the STEP instance numbering can differ:
 
     python scripts/generate_qa_examples.py            # writes into examples/
     python scripts/generate_qa_examples.py --out DIR  # writes into DIR/federated and DIR/geometry

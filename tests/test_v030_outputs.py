@@ -357,9 +357,37 @@ def _text(p: Path) -> str:
     return p.read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
+def _canonical(path: Path) -> list[str]:
+    """Content of an IFC file independent of STEP instance numbering: every rooted entity written out with its
+    referenced entities inlined (floats rounded to 6 decimals), sorted."""
+    import ifcopenshell
+
+    f = ifcopenshell.open(str(path))
+    memo: dict[int, str] = {}
+
+    def value(v: object) -> str:
+        if isinstance(v, ifcopenshell.entity_instance):
+            return entity(v)
+        if isinstance(v, tuple):
+            return "(" + ",".join(value(x) for x in v) + ")"
+        if isinstance(v, float):
+            return repr(round(v, 6) + 0.0)
+        return repr(v)
+
+    def entity(e: ifcopenshell.entity_instance) -> str:
+        if e.id() == 0:  # inline values such as IfcLabel
+            return f"{e.is_a()}({value(e.wrappedValue)})"
+        if e.id() not in memo:
+            memo[e.id()] = f"{e.is_a()}(" + ",".join(value(x) for x in e) + ")"
+        return memo[e.id()]
+
+    return sorted(entity(e) for e in f.by_type("IfcRoot"))
+
+
 def test_qa_example_generator_reproduces_committed_files(tmp_path: Path) -> None:
-    # run as a script in its own interpreter, as documented: IfcOpenShell API state shared with other generators
-    # in the same process can change STEP instance numbering
+    # Run as a script in its own interpreter, as documented. The STEP instance numbering of these files depends on
+    # the platform (IfcOpenShell creates some placement instances in a different order on Linux / macOS than on
+    # Windows), so the content is compared independent of instance numbers.
     import subprocess
 
     script = ROOT / "scripts" / "generate_qa_examples.py"
@@ -371,7 +399,26 @@ def test_qa_example_generator_reproduces_committed_files(tmp_path: Path) -> None
         produced = sorted(p.name for p in (tmp_path / sub).glob("*.ifc"))
         assert produced == sorted(p.name for p in (EXAMPLES / sub).glob("*.ifc"))
         for name in produced:
-            assert _text(tmp_path / sub / name) == _text(EXAMPLES / sub / name), name
+            assert _canonical(tmp_path / sub / name) == _canonical(EXAMPLES / sub / name), name
+
+
+def test_canonical_comparison_detects_content_changes(tmp_path: Path) -> None:
+    src = EXAMPLES / "federated" / "harbour-mep-ifc4.ifc"
+    changed = tmp_path / "changed.ifc"
+    changed.write_text(
+        _text(src).replace("'AHU-01',.AIRHANDLER.", "'AHU-02',.AIRHANDLER.", 1), encoding="utf-8"
+    )
+    assert _canonical(changed) != _canonical(src)
+    import ifcopenshell
+
+    original = ifcopenshell.open(str(src))
+    copy_ = ifcopenshell.file(schema=original.schema)
+    for e in reversed(original.by_type("IfcRoot")):  # same content, entities numbered in another order
+        copy_.add(e)
+    renumbered = tmp_path / "renumbered.ifc"
+    copy_.write(str(renumbered))
+    assert _text(renumbered) != _text(src)
+    assert _canonical(renumbered) == _canonical(src)
 
 
 def test_ids_example_generator_reproduces_committed_files(tmp_path: Path) -> None:

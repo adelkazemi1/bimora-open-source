@@ -47,6 +47,8 @@ python scripts/generate_qa_examples.py
 python scripts/generate_ids_examples.py
 ```
 
-Every committed file is reproduced byte for byte (after line-ending normalisation) by the tests. All IFC files except
+The tests regenerate every file and compare it with the committed one: IDS files byte for byte (after line-ending
+normalisation), IFC files by content, independent of STEP instance numbers, because IfcOpenShell numbers some
+geometry instances differently on Linux / macOS than on Windows. All IFC files except
 the intentionally broken ones pass IfcOpenShell's schema validator (`tests/test_v030_quality.py`).
 
