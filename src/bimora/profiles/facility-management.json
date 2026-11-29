@@ -1,0 +1,46 @@
+{
+  "name": "facility-management",
+  "title": "Facility management information",
+  "description": "Asset identifiers, classifications, documents and space information for hand-over to facility management.",
+  "note": "Configurable information requirements for BIMORA Open Source. Not a certified standard, building code or regulatory requirement; adapt it to the project's own information requirements.",
+  "extends": "general",
+  "asset_identifier_required_for": [
+    "IfcDoor",
+    "IfcWindow",
+    "IfcAirTerminal",
+    "IfcLightFixture",
+    "IfcSanitaryTerminal",
+    "IfcFlowTerminal",
+    "IfcUnitaryEquipment",
+    "IfcPump",
+    "IfcFan",
+    "IfcBoiler"
+  ],
+  "document_required_for": [
+    "IfcUnitaryEquipment",
+    "IfcPump",
+    "IfcFan",
+    "IfcBoiler"
+  ],
+  "classification_required_for": [
+    "IfcSpace",
+    "IfcDoor",
+    "IfcWindow",
+    "IfcAirTerminal",
+    "IfcLightFixture",
+    "IfcSanitaryTerminal",
+    "IfcFlowTerminal"
+  ],
+  "space_requirements": [
+    "name",
+    "long_name",
+    "storey",
+    "area",
+    "category"
+  ],
+  "rules": {
+    "BIM024": {
+      "severity": "warning"
+    }
+  }
+}

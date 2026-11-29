@@ -1,0 +1,27 @@
+{
+  "name": "real-estate",
+  "title": "Real estate property information",
+  "description": "Space information for area schedules and unit inventories: numbers, names, storeys, declared net and gross areas and categories. Areas are reported as declared, never measured.",
+  "note": "Configurable information requirements for BIMORA Open Source. Not a certified standard, building code or regulatory requirement; adapt it to the project's own information requirements.",
+  "extends": "spaces",
+  "required_quantities": {
+    "IfcSpace": [
+      [
+        "NetFloorArea"
+      ],
+      [
+        "GrossFloorArea"
+      ]
+    ]
+  },
+  "quantity_ranges": {
+    "IfcSpace.NetFloorArea": [
+      0.5,
+      100000
+    ],
+    "IfcSpace.GrossFloorArea": [
+      0.5,
+      100000
+    ]
+  }
+}

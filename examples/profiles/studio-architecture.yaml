@@ -1,0 +1,10 @@
+name: studio-architecture
+title: Example studio - architectural delivery
+description: Fictional organisation profile showing how to extend a built-in profile.
+extends: architecture
+naming_conventions:
+  IfcBuildingStorey: '(Ground Floor|Level \d+|First Floor)'
+required_properties:
+  IfcDoor: [Pset_DoorCommon.FireRating, Pset_DoorCommon.IsExternal]
+rules:
+  BIM020: {severity: warning}

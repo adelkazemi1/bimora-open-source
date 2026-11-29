@@ -1,0 +1,183 @@
+{
+  "bimora": "0.3.0",
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 191 Stepping 2, GenuineIntel",
+    "logical_cpus": 16,
+    "python": "3.12.10",
+    "ifcopenshell": "0.9.0.post1",
+    "ram_gib": 31.7
+  },
+  "runs": [
+    {
+      "elements": 1000,
+      "file_mb": 0.71,
+      "generation_s": 0.9,
+      "operations": [
+        {
+          "operation": "load",
+          "seconds": 0.358,
+          "peak_rss_mb": 59.8
+        },
+        {
+          "operation": "load-no-reference-scan",
+          "seconds": 0.331,
+          "peak_rss_mb": 58.8
+        },
+        {
+          "operation": "load-with-schema-check",
+          "seconds": 1.086,
+          "peak_rss_mb": 60.2
+        },
+        {
+          "operation": "validate",
+          "seconds": 0.007,
+          "peak_rss_mb": 59.2
+        },
+        {
+          "operation": "completeness",
+          "seconds": 0.023,
+          "peak_rss_mb": 60.5
+        },
+        {
+          "operation": "compare",
+          "seconds": 0.356,
+          "peak_rss_mb": 67.3
+        },
+        {
+          "operation": "report-html",
+          "seconds": 0.008,
+          "peak_rss_mb": 59.7
+        },
+        {
+          "operation": "federate-serial",
+          "seconds": 1.071,
+          "peak_rss_mb": 73.0,
+          "models": 3
+        },
+        {
+          "operation": "federate-parallel",
+          "seconds": 1.145,
+          "peak_rss_mb": 56.5,
+          "models": 3
+        }
+      ]
+    },
+    {
+      "elements": 5000,
+      "file_mb": 3.63,
+      "generation_s": 3.7,
+      "operations": [
+        {
+          "operation": "load",
+          "seconds": 1.814,
+          "peak_rss_mb": 96.2
+        },
+        {
+          "operation": "load-no-reference-scan",
+          "seconds": 1.643,
+          "peak_rss_mb": 91.4
+        },
+        {
+          "operation": "load-with-schema-check",
+          "seconds": 5.027,
+          "peak_rss_mb": 97.7
+        },
+        {
+          "operation": "validate",
+          "seconds": 0.027,
+          "peak_rss_mb": 97.3
+        },
+        {
+          "operation": "completeness",
+          "seconds": 0.125,
+          "peak_rss_mb": 97.5
+        },
+        {
+          "operation": "compare",
+          "seconds": 1.834,
+          "peak_rss_mb": 132.2
+        },
+        {
+          "operation": "report-html",
+          "seconds": 0.035,
+          "peak_rss_mb": 97.2
+        },
+        {
+          "operation": "federate-serial",
+          "seconds": 5.452,
+          "peak_rss_mb": 162.0,
+          "models": 3
+        },
+        {
+          "operation": "federate-parallel",
+          "seconds": 2.887,
+          "peak_rss_mb": 104.8,
+          "models": 3
+        }
+      ]
+    },
+    {
+      "elements": 10000,
+      "file_mb": 7.29,
+      "generation_s": 6.9,
+      "operations": [
+        {
+          "operation": "load",
+          "seconds": 3.752,
+          "peak_rss_mb": 147.8
+        },
+        {
+          "operation": "load-no-reference-scan",
+          "seconds": 3.41,
+          "peak_rss_mb": 130.2
+        },
+        {
+          "operation": "load-with-schema-check",
+          "seconds": 10.39,
+          "peak_rss_mb": 148.0
+        },
+        {
+          "operation": "validate",
+          "seconds": 0.054,
+          "peak_rss_mb": 147.8
+        },
+        {
+          "operation": "completeness",
+          "seconds": 0.246,
+          "peak_rss_mb": 147.2
+        },
+        {
+          "operation": "compare",
+          "seconds": 3.667,
+          "peak_rss_mb": 212.0
+        },
+        {
+          "operation": "report-html",
+          "seconds": 0.07,
+          "peak_rss_mb": 147.3
+        },
+        {
+          "operation": "federate-serial",
+          "seconds": 12.941,
+          "peak_rss_mb": 269.9,
+          "models": 3
+        },
+        {
+          "operation": "federate-parallel",
+          "seconds": 5.312,
+          "peak_rss_mb": 166.3,
+          "models": 3
+        }
+      ]
+    }
+  ],
+  "geometry": {
+    "operation": "geometry",
+    "seconds": 2.181,
+    "peak_rss_mb": 69.6,
+    "elements": 2000,
+    "file_mb": 2.5
+  }
+}

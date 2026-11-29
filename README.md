@@ -16,7 +16,7 @@ BIM coordinators, architects, engineers and developers who need to look inside I
 information requirements of a project are met, and move that information into spreadsheets, databases or
 other tools — from the command line or from Python.
 
-## What it does (v0.1.0)
+## What it does
 
 | Area | Capabilities |
 | --- | --- |
@@ -24,7 +24,8 @@ other tools — from the command line or from Python.
 | Validation | 12 configurable rules: missing / invalid / duplicate identifiers, missing building, floor and room names, empty property values, invalid spatial relationships, missing or mixed units, missing classifications and materials, incomplete property sets, invalid or missing quantities |
 | Spatial | hierarchy tree, floors by elevation, room inventory, space categories, element grouping and statistics, area totals per storey, containment relationships, exact metric ↔ imperial conversion |
 | Interoperability | IFC → JSON (with a published JSON Schema), IFC → CSV, CSV field mapping, property / value / unit normalisation, GlobalId ↔ UUID mapping, asset manifests with SHA-256, read-only BCF 2.1 / 3.0 metadata reader |
-| Comparison | revision comparison by GlobalId: added, removed, changed names, property values, classifications, materials, spatial assignment and declared quantities |
+| Comparison | revision comparison by GlobalId: added, removed, changed names, property values, classifications, materials, spatial assignment, relationships, type assignment and declared quantities; tolerances; uncertain matches |
+| Quality assurance (v0.3.0, unreleased) | 25 rules with critical / error / warning / info severities, relationship and reference integrity, optional IfcOpenShell schema check, nine configurable validation profiles (JSON / TOML / YAML), buildingSMART IDS 1.0 through ifctester, information completeness with a transparent formula, federated analysis of architecture / structure / MEP models, optional geometry diagnostics, BCF 2.1 / 3.0 issue export, self-contained HTML / Markdown / CSV reports |
 | Interfaces | `bimora` command-line tool and a typed Python API |
 
 **Important.** Validation results are automated data-quality checks. They are **not** building-code compliance
@@ -78,6 +79,21 @@ bimora report examples/pavilion-ifc4.ifc --output report.json
 More: `bimora --help`, `bimora <command> --help` and [docs/cli.md](https://github.com/adelkazemi1/bimora-open-source/blob/main/docs/cli.md). Add `--json` for
 machine-readable output. Exit codes: `0` ok, `1` check failed, `2` usage error, `3` input / configuration
 error, `4` output error.
+
+### Quality assurance (v0.3.0, unreleased)
+
+```bash
+bimora quality examples/pavilion-ifc4-incomplete.ifc --fail-on never
+bimora validate examples/pavilion-ifc4.ifc --profile architecture --ids examples/ids/architectural-model.ids
+bimora completeness examples/pavilion-ifc4.ifc --profile architecture
+bimora federate examples/federated/harbour-architecture-ifc4.ifc examples/federated/harbour-structure-ifc4.ifc examples/federated/harbour-mep-ifc4.ifc
+bimora report examples/pavilion-ifc4-incomplete.ifc --format html -o report.html
+bimora issues examples/pavilion-ifc4-incomplete.ifc -o issues.bcf
+```
+
+IDS checks need `pip install "bimora-open-source[ids]"` (IfcOpenShell ifctester, LGPL-3.0-or-later); YAML profiles
+need `[yaml]`. Profiles, IDS results and completeness scores are checks against configurable requirements — not code
+compliance, professional verification or buildingSMART certification.
 
 ## Quick start (Python)
 

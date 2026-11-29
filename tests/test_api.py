@@ -77,6 +77,6 @@ def test_validate_with_config_path(tmp_path: Path) -> None:
 
 
 def test_public_names_and_version() -> None:
-    assert bimora.__version__ == "0.1.0"
+    assert bimora.__version__ == "0.3.0"
     for name in bimora.__all__:
         assert hasattr(bimora, name), name

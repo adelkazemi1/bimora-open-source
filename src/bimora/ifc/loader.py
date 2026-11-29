@@ -49,6 +49,7 @@ class LoadedModel:
     ifc: Any  # ifcopenshell.file
     container: str = "step"  # "step" or "ifczip"
     declared_schema: str | None = None  # FILE_SCHEMA as written, for example IFC4X3_ADD2
+    reference_issues: tuple[Any, ...] = ()  # unresolved #id references found in the STEP text
 
 
 def sniff_schema(path: str | os.PathLike[str], *, max_bytes: int = DEFAULT_MAX_BYTES) -> str:
@@ -70,6 +71,7 @@ def load_model(
     *,
     max_bytes: int = DEFAULT_MAX_BYTES,
     allow_untested_schema: bool = False,
+    check_references: bool = True,
 ) -> LoadedModel:
     """Open an IFC file after the safety checks described in the module documentation.
 
@@ -77,6 +79,8 @@ def load_model(
         path: Path to a ``.ifc`` file (STEP encoding) or an IFC-ZIP archive containing one ``.ifc`` file.
         max_bytes: Refuse files (and, for IFC-ZIP, the uncompressed model) larger than this many bytes.
         allow_untested_schema: Open schemas other than the verified ones anyway (results are not verified).
+        check_references: Scan the STEP text for ``#id`` references that no instance defines (the parser drops
+            them silently). Costs one extra pass over the file.
 
     Raises:
         InputError: missing path, directory, empty file.
@@ -110,6 +114,11 @@ def load_model(
                 f"{p.name}: schema {schema} is not supported by the installed IfcOpenShell."
             ) from exc
         raise ParseError(f"{p.name}: the IFC file could not be parsed ({type(exc).__name__}).") from exc
+    issues: tuple[Any, ...] = ()
+    if check_references:
+        from bimora.ifc.integrity import unresolved_references
+
+        issues = tuple(unresolved_references(data if data is not None else p.read_bytes()))
     return LoadedModel(
         path=p,
         schema=str(ifc.schema).upper(),
@@ -118,6 +127,7 @@ def load_model(
         ifc=ifc,
         container=container,
         declared_schema=schema,
+        reference_issues=issues,
     )
 
 

@@ -1,0 +1,81 @@
+{
+  "name": "structure",
+  "title": "Structural model delivery",
+  "description": "General quality plus materials, load-bearing flags and declared quantities of structural members.",
+  "note": "Configurable information requirements for BIMORA Open Source. Not a certified standard, building code or regulatory requirement; adapt it to the project's own information requirements.",
+  "extends": "general",
+  "required_properties": {
+    "IfcBeam": [
+      "Pset_BeamCommon.LoadBearing"
+    ],
+    "IfcColumn": [
+      "Pset_ColumnCommon.LoadBearing"
+    ],
+    "IfcSlab": [
+      "Pset_SlabCommon.LoadBearing"
+    ],
+    "IfcWall": [
+      "Pset_WallCommon.LoadBearing"
+    ]
+  },
+  "property_types": {
+    "Pset_BeamCommon.LoadBearing": "boolean",
+    "Pset_ColumnCommon.LoadBearing": "boolean",
+    "Pset_SlabCommon.LoadBearing": "boolean",
+    "Pset_WallCommon.LoadBearing": "boolean"
+  },
+  "required_quantities": {
+    "IfcBeam": [
+      [
+        "Length"
+      ]
+    ],
+    "IfcColumn": [
+      [
+        "Length"
+      ]
+    ],
+    "IfcSlab": [
+      [
+        "GrossVolume",
+        "NetVolume"
+      ]
+    ],
+    "IfcFooting": [
+      [
+        "GrossVolume",
+        "NetVolume"
+      ]
+    ]
+  },
+  "material_required_for": [
+    "IfcBeam",
+    "IfcColumn",
+    "IfcSlab",
+    "IfcWall",
+    "IfcFooting",
+    "IfcMember",
+    "IfcPile"
+  ],
+  "classification_required_for": [
+    "IfcBeam",
+    "IfcColumn",
+    "IfcSlab",
+    "IfcFooting"
+  ],
+  "storey_required_for": [
+    "IfcBeam",
+    "IfcColumn",
+    "IfcSlab",
+    "IfcWall",
+    "IfcMember"
+  ],
+  "rules": {
+    "BIM005": {
+      "enabled": false
+    },
+    "BIM019": {
+      "enabled": false
+    }
+  }
+}

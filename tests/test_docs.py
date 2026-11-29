@@ -43,6 +43,19 @@ def _commands() -> list[tuple[str, str]]:
 COMMANDS = _commands()
 
 
+def _missing_extra(text: str) -> str | None:
+    """Name of an optional extra the documented example needs but this environment lacks."""
+    import importlib.util
+
+    if ("--ids" in text or ".ids" in text or "validate_ids" in text) and importlib.util.find_spec(
+        "ifctester"
+    ) is None:
+        return "ids"
+    if (".yaml" in text or ".yml" in text) and importlib.util.find_spec("yaml") is None:
+        return "yaml"
+    return None
+
+
 def test_documentation_contains_commands() -> None:
     names = {c.split()[1] for _, c in COMMANDS if len(c.split()) > 1}
     assert {"inspect", "validate", "spaces", "properties", "export", "compare", "report"} <= names
@@ -54,6 +67,8 @@ def test_documented_command_runs(
 ) -> None:
     from tests.test_interoperability import _bcf
 
+    if _missing_extra(command):
+        pytest.skip(f"needs the optional [{_missing_extra(command)}] extra")
     deliverables = tmp_path / "deliverables"
     deliverables.mkdir()
     (deliverables / "plan.pdf").write_bytes(b"%PDF placeholder")
@@ -83,9 +98,13 @@ def test_documented_command_runs(
 
 
 @pytest.mark.parametrize(("doc", "code"), _blocks("python"), ids=[d for d, _ in _blocks("python")])
-def test_documented_python_runs(doc: str, code: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_documented_python_runs(doc: str, code: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    if _missing_extra(code):
+        pytest.skip(f"needs the optional [{_missing_extra(code)}] extra")
     if "model.ifc" in code and "examples/" not in code:
         code = code.replace('"model.ifc"', f'r"{IFC4}"')
-    monkeypatch.chdir(ROOT)
+    # run in a temporary folder so examples that write files never write into the repository
+    code = code.replace('"examples/', 'r"' + str(EXAMPLES).replace("\\", "/") + "/")
+    monkeypatch.chdir(tmp_path)
     with contextlib.redirect_stdout(io.StringIO()):
         exec(compile(code, doc, "exec"), {})

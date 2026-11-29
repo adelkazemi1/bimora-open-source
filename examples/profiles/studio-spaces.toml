@@ -1,0 +1,11 @@
+# Fictional organisation profile (TOML): room information for area schedules.
+name = "studio-spaces"
+title = "Example studio - room information"
+extends = "spaces"
+space_requirements = ["name", "long_name", "storey", "area"]
+
+[quantity_ranges]
+"IfcSpace.NetFloorArea" = [4.0, 500.0]
+
+[rules.BIM019]
+severity = "error"

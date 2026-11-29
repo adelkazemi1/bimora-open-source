@@ -1,7 +1,11 @@
 """Command-line interface: ``bimora <command> …`` (run ``bimora --help``).
 
-Exit codes: 0 success · 1 check failed (validation findings at or above ``--fail-on``, changes with
-``--fail-on-changes``, manifest problems) · 2 usage error · 3 input or configuration error · 4 output error.
+Exit codes: 0 success · 1 check failed (findings at or above ``--fail-on`` — at least ``--fail-count`` of them —,
+changes with ``--fail-on-changes``, completeness below ``--min-score``, manifest problems) · 2 usage error · 3 input
+or configuration error · 4 output error.
+
+Progress messages (on a terminal, or with ``--progress``) and "wrote …" notes go to stderr; ``--quiet`` (before the
+command) silences them.
 """
 
 from __future__ import annotations
@@ -18,7 +22,8 @@ from bimora.errors import BimoraError
 from bimora.ifc.loader import DEFAULT_MAX_BYTES, VERIFIED_SCHEMAS
 
 EXIT_OK, EXIT_CHECK_FAILED, EXIT_USAGE, EXIT_INPUT, EXIT_OUTPUT = 0, 1, 2, 3, 4
-SEVERITIES = ("info", "warning", "error")
+SEVERITIES = ("info", "warning", "error", "critical")
+_STATE = {"quiet": False, "progress": False}
 
 
 class _OutputError(Exception):
@@ -33,6 +38,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             reconfigure(errors="backslashreplace")
     parser = build_parser()
     args = parser.parse_args(argv)
+    _STATE["quiet"] = bool(getattr(args, "quiet", False))
+    _STATE["progress"] = bool(getattr(args, "progress", False)) or (
+        not _STATE["quiet"] and hasattr(sys.stderr, "isatty") and sys.stderr.isatty()
+    )
     if not getattr(args, "handler", None):
         parser.print_help()
         return EXIT_USAGE
@@ -62,6 +71,10 @@ def build_parser() -> argparse.ArgumentParser:
         epilog="Exit codes: 0 ok, 1 check failed, 2 usage error, 3 input/config error, 4 output error.",
     )
     p.add_argument("--version", action="version", version=f"bimora-open-source {__version__}")
+    p.add_argument("--quiet", "-q", action="store_true", help="no progress or 'wrote' messages on stderr")
+    p.add_argument(
+        "--progress", action="store_true", help="progress messages on stderr (default: only on a terminal)"
+    )
     sub = p.add_subparsers(title="commands", metavar="<command>")
 
     def model_cmd(name: str, help_text: str) -> argparse.ArgumentParser:
@@ -74,19 +87,27 @@ def build_parser() -> argparse.ArgumentParser:
     _output_options(c)
     c.set_defaults(handler=cmd_inspect)
 
-    c = model_cmd("validate", "Run the architectural data validation rules.")
-    c.add_argument("--config", type=Path, help="validation configuration (.json or .toml)")
-    c.add_argument(
-        "--min-severity", choices=SEVERITIES, default="info", help="hide findings below this severity"
-    )
-    c.add_argument(
-        "--fail-on",
-        choices=(*SEVERITIES, "never"),
-        default="error",
-        help="exit with 1 when findings of this severity or worse exist (default: error)",
-    )
+    c = model_cmd("validate", "Run the data validation rules (optionally with a profile and an IDS file).")
+    _qa_options(c, default_profile=None)
     _output_options(c)
     c.set_defaults(handler=cmd_validate)
+
+    c = model_cmd(
+        "quality", "BIM quality assurance: every quality rule (profile 'general' unless --profile is given)."
+    )
+    _qa_options(c, default_profile="general")
+    _output_options(c)
+    c.set_defaults(handler=cmd_validate)
+
+    c = model_cmd("completeness", "Information completeness against the requirements of a profile.")
+    c.add_argument("--config", type=Path, help="configuration file (.json, .toml or .yaml)")
+    c.add_argument(
+        "--profile", help="built-in profile name or profile file (default: the default requirements)"
+    )
+    c.add_argument("--min-score", type=float, help="exit with 1 when the overall score is below this (0-100)")
+    c.add_argument("--checks", action="store_true", help="include every individual check in the JSON output")
+    _output_options(c)
+    c.set_defaults(handler=cmd_completeness)
 
     c = model_cmd("spaces", "Room inventory with declared floor areas, plus area totals per storey.")
     c.add_argument("--area-unit", choices=("m2", "ft2"), default="m2", help="unit of the area totals")
@@ -120,12 +141,93 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("before", type=Path)
     c.add_argument("after", type=Path)
     c.add_argument("--fail-on-changes", action="store_true", help="exit with 1 when any difference is found")
+    c.add_argument(
+        "--rel-tol", type=float, default=1e-6, help="relative tolerance for numbers (default 1e-6)"
+    )
+    c.add_argument("--abs-tol", type=float, default=1e-12, help="absolute tolerance, SI units for quantities")
+    c.add_argument(
+        "--quantity-tolerance",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="absolute tolerance (SI units) for one quantity, for example NetFloorArea=0.01 (repeatable)",
+    )
+    c.add_argument(
+        "--fallback-matching",
+        action="store_true",
+        help="pair unmatched elements by class, name and storey (reported as uncertain matches)",
+    )
     _load_options(c)
     _output_options(c)
     c.set_defaults(handler=cmd_compare)
 
-    c = model_cmd("report", "Inspection, spatial summaries and validation in one JSON report.")
-    c.add_argument("--config", type=Path, help="validation configuration (.json or .toml)")
+    c = sub.add_parser(
+        "federate", help="Analyse several models together (identifiers, storeys, units, coordinate metadata)."
+    )
+    c.add_argument("files", type=Path, nargs="+", help="two or more IFC models")
+    c.add_argument(
+        "--disciplines",
+        help="comma-separated discipline per model, for example architecture,structure,mep",
+    )
+    c.add_argument("--jobs", type=int, default=1, help="read models in parallel worker processes")
+    c.add_argument("--validate", action="store_true", help="also run the quality rules on each model")
+    c.add_argument("--profile", default="general", help="profile for --validate (default: general)")
+    c.add_argument("--fail-on", choices=(*SEVERITIES, "never"), default="never")
+    _load_options(c)
+    _output_options(c)
+    c.set_defaults(handler=cmd_federate)
+
+    c = model_cmd(
+        "geometry-check", "Geometry diagnostics with the IfcOpenShell geometry engine (optional, slower)."
+    )
+    c.add_argument("--max-elements", type=int, default=20000)
+    c.add_argument("--time-budget", type=float, default=300.0, help="seconds (checked between elements)")
+    c.add_argument(
+        "--max-coordinate", type=float, default=100000.0, help="metres from the origin (default 100 km)"
+    )
+    c.add_argument("--include-spaces", action="store_true")
+    c.add_argument("--fail-on", choices=(*SEVERITIES, "never"), default="never")
+    _output_options(c)
+    c.set_defaults(handler=cmd_geometry)
+
+    c = model_cmd("issues", "Export validation (and IDS) findings as BCF coordination issues.")
+    c.add_argument("--format", choices=("bcf",), default="bcf")
+    c.add_argument("--bcf-version", choices=("2.1", "3.0"), default="2.1")
+    c.add_argument("--profile", default="general", help="validation profile (default: general)")
+    c.add_argument("--config", type=Path)
+    c.add_argument("--ids", type=Path, help="also export the failures of this IDS file")
+    c.add_argument("--min-severity", choices=SEVERITIES, default="warning")
+    c.add_argument("--group-by", choices=("finding", "rule"), default="finding")
+    c.add_argument("--author", default="bimora-open-source", help="CreationAuthor of the topics")
+    c.add_argument("--date", help="CreationDate (ISO 8601, default: now) - for reproducible archives")
+    c.add_argument("--max-topics", type=int, default=5000)
+    c.add_argument("--output", "-o", type=Path, required=True, help="BCF archive to write (.bcf)")
+    c.set_defaults(handler=cmd_issues)
+
+    c = sub.add_parser("profiles", help="List the built-in validation profiles.")
+    c.add_argument("--json", action="store_true")
+    c.set_defaults(handler=cmd_profiles)
+
+    c = model_cmd(
+        "report", "Inspection, spatial summaries and validation in one report (JSON, HTML, Markdown, CSV)."
+    )
+    c.add_argument("--format", choices=("json", "html", "markdown", "csv"), default="json")
+    c.add_argument("--config", type=Path, help="validation configuration (.json, .toml or .yaml)")
+    c.add_argument("--profile", help="validation profile (built-in name or file)")
+    c.add_argument("--ids", type=Path, help="include an IDS check")
+    c.add_argument(
+        "--compare-with", type=Path, metavar="REVISION", help="include a comparison with this revision"
+    )
+    c.add_argument("--geometry", action="store_true", help="include geometry diagnostics")
+    c.add_argument(
+        "--completeness",
+        action="store_true",
+        help="include information completeness (always included in HTML and Markdown)",
+    )
+    c.add_argument("--schema-check", action="store_true", help="run IfcOpenShell's schema validator (BIM025)")
+    c.add_argument(
+        "--timings", action="store_true", help="include processing times (report is then not reproducible)"
+    )
     c.add_argument("--area-unit", choices=("m2", "ft2"), default="m2")
     c.add_argument("--min-severity", choices=SEVERITIES, default="info")
     c.add_argument("--output", "-o", type=Path, help="write the report to this file (default: stdout)")
@@ -160,7 +262,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("to_unit")
     c.set_defaults(handler=cmd_convert)
 
-    c = sub.add_parser("rules", help="List the validation rules and their default severities.")
+    c = sub.add_parser("rules", help="List the validation rules, categories and default severities.")
     c.add_argument("--json", action="store_true")
     c.set_defaults(handler=cmd_rules)
     return p
@@ -185,22 +287,84 @@ def _load_options(c: argparse.ArgumentParser) -> None:
     )
 
 
+def _qa_options(c: argparse.ArgumentParser, default_profile: str | None) -> None:
+    c.add_argument(
+        "--config", type=Path, help="validation configuration / profile file (.json, .toml or .yaml)"
+    )
+    c.add_argument(
+        "--profile",
+        default=default_profile,
+        help="built-in profile (see 'bimora profiles') or profile file"
+        + (f" (default: {default_profile})" if default_profile else ""),
+    )
+    c.add_argument("--ids", type=Path, help="also check an IDS 1.0 file (needs bimora-open-source[ids])")
+    c.add_argument(
+        "--schema-check", action="store_true", help="run IfcOpenShell's schema validator (rule BIM025)"
+    )
+    c.add_argument(
+        "--min-severity", choices=SEVERITIES, default="info", help="hide findings below this severity"
+    )
+    c.add_argument(
+        "--fail-on",
+        choices=(*SEVERITIES, "never"),
+        default="error",
+        help="exit with 1 when findings of this severity or worse exist (default: error)",
+    )
+    c.add_argument(
+        "--fail-count",
+        type=int,
+        default=1,
+        help="number of findings at or above --fail-on needed to fail (default: 1)",
+    )
+
+
 def _output_options(c: argparse.ArgumentParser) -> None:
     c.add_argument("--json", action="store_true", help="machine-readable JSON output")
     c.add_argument("--output", "-o", type=Path, help="write the output to this file instead of stdout")
 
 
 def _load(args: argparse.Namespace, path: Path) -> Any:
-    from bimora.ifc.extract import read_model
+    return _open(args, path)[1]
+
+
+def _open(args: argparse.Namespace, path: Path, schema_check: bool = False) -> tuple[Any, Any]:
+    """Open once; return (LoadedModel, ModelData) so IDS and geometry checks reuse the parsed file."""
+    from bimora.ifc.extract import extract
+    from bimora.ifc.loader import load_model
+    from bimora.ifc.model import redact_header
 
     if args.max_size_mb <= 0:
         raise ValueError("--max-size-mb must be positive")
-    return read_model(
-        path,
-        max_bytes=int(args.max_size_mb * 1024 * 1024),
-        allow_untested_schema=args.allow_untested_schema,
-        redact_header=args.redact_header,
+    _progress(f"reading {path.name}")
+    loaded = load_model(
+        path, max_bytes=int(args.max_size_mb * 1024 * 1024), allow_untested_schema=args.allow_untested_schema
     )
+    model = extract(loaded, schema_check=schema_check)
+    if args.redact_header:
+        model.header = redact_header(model.header)
+    return loaded, model
+
+
+def _progress(message: str) -> None:
+    if _STATE["progress"] and not _STATE["quiet"]:
+        print(f"bimora: {message}", file=sys.stderr)
+
+
+def _config(args: argparse.Namespace) -> Any:
+    from bimora.validation.config import load_config
+
+    profile = getattr(args, "profile", None)
+    config = getattr(args, "config", None)
+    if profile and config:
+        raise ValueError("use either --profile or --config, not both")
+    return load_config(config or profile)
+
+
+def _failed(findings: list[Any], fail_on: str, fail_count: int = 1) -> bool:
+    if fail_on == "never":
+        return False
+    rank = {s: i for i, s in enumerate(SEVERITIES)}
+    return sum(1 for f in findings if rank[f.severity] >= rank[fail_on]) >= max(1, fail_count)
 
 
 # ── output ───────────────────────────────────────────────────────────────────
@@ -227,7 +391,8 @@ def _write(out: Path | None, payload: str) -> None:
         out.write_text(payload, encoding="utf-8", newline="")
     except OSError as exc:
         raise _OutputError(f"cannot write {out}: {exc.strerror or exc}") from exc
-    print(f"wrote {out}", file=sys.stderr)
+    if not _STATE["quiet"]:
+        print(f"wrote {out}", file=sys.stderr)
 
 
 # ── commands ─────────────────────────────────────────────────────────────────
@@ -244,20 +409,189 @@ def cmd_inspect(args: argparse.Namespace) -> int:
 def cmd_validate(args: argparse.Namespace) -> int:
     from bimora.validation.engine import validate
 
-    result = validate(_load(args, args.file), args.config)
+    cfg = _config(args)
+    loaded, model = _open(args, args.file, schema_check=args.schema_check)
+    _progress(f"validating with profile '{cfg['profile']['name']}'")
+    result = validate(model, cfg)
     data = result.to_dict(args.min_severity)
+    findings = list(result.findings)
+    ids_result = None
+    if args.ids:
+        from bimora.ids.check import check_ids
+
+        _progress(f"checking {args.ids.name}")
+        ids_result = check_ids(loaded, args.ids)
+        data["ids"] = ids_result.to_dict()
+        findings += ids_result.findings
+    rank = {s: i for i, s in enumerate(SEVERITIES)}
+    shown = [f for f in result.findings if rank[f.severity] >= rank[args.min_severity]]
+    prof = result.profile
     lines = [
-        f"{result.file_name}: " + ", ".join(f"{n} {s}" for s, n in reversed(result.counts.items())),
+        f"{result.file_name}: "
+        + ", ".join(f"{n} {s}" for s, n in reversed(result.counts.items()))
+        + f" (profile: {prof.get('name')})",
         data["disclaimer"],
         "",
     ]
-    for f in result.at_least(args.min_severity):
+    for f in shown:
         where = f"{f.ifc_class or 'model'} {f.element_id or ''}".strip()
-        lines.append(f"[{f.severity.upper():7}] {f.rule_id} {where}: {f.description}")
-        lines.append(f"          -> {f.recommendation}")
+        lines.append(f"[{f.severity.upper():8}] {f.rule_id} {where}: {f.description}")
+        lines.append(f"           -> {f.recommendation}")
+    if ids_result is not None:
+        lines.append("")
+        lines.append(
+            f"IDS {ids_result.ids_file} ({ids_result.engine}): {'pass' if ids_result.status else 'fail'}"
+        )
+        for s in ids_result.specifications:
+            state = "pass" if s.status else "FAIL"
+            note = "" if s.applies_to_schema else " (not for this schema)"
+            lines.append(f"  [{state}] {s.name}: {s.passed}/{s.applicable} applicable entities pass{note}")
+        for f in ids_result.findings:
+            if rank[f.severity] >= rank[args.min_severity]:
+                lines.append(
+                    f"[{f.severity.upper():8}] {f.rule_id} {f.ifc_class or 'model'} {f.element_id or ''}: {f.description}"
+                )
     _emit(args, data, "\n".join(lines))
-    if args.fail_on != "never" and result.at_least(args.fail_on):
+    return EXIT_CHECK_FAILED if _failed(findings, args.fail_on, args.fail_count) else EXIT_OK
+
+
+def cmd_completeness(args: argparse.Namespace) -> int:
+    from bimora.quality.completeness import completeness, render_text
+
+    result = completeness(_load(args, args.file), _config(args))
+    _emit(args, result.to_dict(include_checks=args.checks), render_text(result))
+    score = result.overall.score
+    if args.min_score is not None and (score is None or score < args.min_score):
         return EXIT_CHECK_FAILED
+    return EXIT_OK
+
+
+def cmd_federate(args: argparse.Namespace) -> int:
+    from bimora.quality.federation import federate, load_models, render_text
+
+    if len(args.files) < 2:
+        raise ValueError("federate needs at least two models")
+    disciplines = None
+    if args.disciplines:
+        disciplines = [d.strip() or None for d in args.disciplines.split(",")]
+        if len(disciplines) != len(args.files):
+            raise ValueError("--disciplines needs one value per model")
+    if args.max_size_mb <= 0:
+        raise ValueError("--max-size-mb must be positive")
+    models = load_models(
+        args.files,
+        jobs=args.jobs,
+        progress=_progress,
+        max_bytes=int(args.max_size_mb * 1024 * 1024),
+        allow_untested_schema=args.allow_untested_schema,
+        redact_header=args.redact_header,
+    )
+    result = federate(models, disciplines)
+    data = result.to_dict()
+    findings: list[Any] = list(result.findings)
+    text = render_text(result)
+    if args.validate:
+        from bimora.validation.config import load_config
+        from bimora.validation.engine import validate
+
+        cfg = load_config(args.profile)
+        data["validation"] = []
+        extra = []
+        for m in models:
+            v = validate(m, cfg)
+            findings += v.findings
+            data["validation"].append(v.to_dict())
+            extra.append(f"  {m.file_name}: " + ", ".join(f"{n} {s}" for s, n in reversed(v.counts.items())))
+        text += f"\n\nValidation per model (profile {cfg['profile']['name']}):\n" + "\n".join(extra)
+    _emit(args, data, text)
+    return EXIT_CHECK_FAILED if _failed(findings, args.fail_on) else EXIT_OK
+
+
+def cmd_geometry(args: argparse.Namespace) -> int:
+    from bimora.geometry.diagnostics import GeometryLimits, geometry_check, render_text
+    from bimora.ifc.loader import load_model
+
+    if args.max_size_mb <= 0:
+        raise ValueError("--max-size-mb must be positive")
+    if args.max_elements <= 0 or args.time_budget <= 0 or args.max_coordinate <= 0:
+        raise ValueError("--max-elements, --time-budget and --max-coordinate must be positive")
+    _progress(f"reading {args.file.name}")
+    loaded = load_model(
+        args.file,
+        max_bytes=int(args.max_size_mb * 1024 * 1024),
+        allow_untested_schema=args.allow_untested_schema,
+        check_references=False,
+    )
+    limits = GeometryLimits(
+        max_elements=args.max_elements,
+        time_budget_s=args.time_budget,
+        max_coordinate_m=args.max_coordinate,
+        include_spaces=args.include_spaces,
+    )
+    result = geometry_check(loaded, limits, progress=_progress)
+    _emit(args, result.to_dict(), render_text(result))
+    return EXIT_CHECK_FAILED if _failed(result.issues, args.fail_on) else EXIT_OK
+
+
+def cmd_issues(args: argparse.Namespace) -> int:
+    from datetime import datetime
+
+    from bimora.interoperability.bcf_export import findings_to_bcf
+    from bimora.validation.engine import validate
+
+    cfg = _config(args)
+    loaded, model = _open(args, args.file)
+    result = validate(model, cfg)
+    rank = {s: i for i, s in enumerate(SEVERITIES)}
+    findings = [f for f in result.findings if rank[f.severity] >= rank[args.min_severity]]
+    if args.ids:
+        from bimora.ids.check import check_ids
+
+        findings += [
+            f for f in check_ids(loaded, args.ids).findings if rank[f.severity] >= rank[args.min_severity]
+        ]
+    date = None
+    if args.date:
+        try:
+            date = datetime.fromisoformat(args.date)
+        except ValueError as exc:
+            raise ValueError(
+                "--date must be an ISO 8601 date / time, for example 2026-01-01T00:00:00"
+            ) from exc
+    try:
+        _, info = findings_to_bcf(
+            findings,
+            args.output,
+            version=args.bcf_version,
+            project_name=model.project.get("name"),
+            model_files=[model.file_name],
+            ifc_project_id=model.project.get("global_id"),
+            group_by=args.group_by,
+            author=args.author,
+            creation_date=date,
+            max_topics=args.max_topics,
+        )
+    except OSError as exc:
+        raise _OutputError(f"cannot write {args.output}: {exc}") from exc
+    if not _STATE["quiet"]:
+        print(
+            f"wrote {args.output} (BCF {info.version}: {info.topics} topic(s), {info.viewpoints} with an element "
+            f"selection{f', {info.skipped} not exported (--max-topics)' if info.skipped else ''})",
+            file=sys.stderr,
+        )
+    return EXIT_OK
+
+
+def cmd_profiles(args: argparse.Namespace) -> int:
+    from bimora.validation.config import list_profiles
+
+    profiles = list_profiles()
+    if args.json:
+        print(json.dumps(profiles, indent=2))
+    else:
+        for pr in profiles:
+            print(f"{pr['name']:<22}{pr['title']}")
+        print("\nProfiles are configurable information requirements, not certified standards.")
     return EXIT_OK
 
 
@@ -360,9 +694,24 @@ def cmd_export(args: argparse.Namespace) -> int:
 
 
 def cmd_compare(args: argparse.Namespace) -> int:
-    from bimora.interoperability.compare import compare_models
+    from bimora.interoperability.compare import CompareOptions, compare_models
 
-    result = compare_models(_load(args, args.before), _load(args, args.after))
+    tolerances = {}
+    for item in args.quantity_tolerance:
+        name, sep, value = item.partition("=")
+        try:
+            tolerances[name.strip()] = float(value)
+        except ValueError:
+            sep = ""
+        if not sep or not name.strip():
+            raise ValueError(f"--quantity-tolerance expects NAME=VALUE, got '{item}'")
+    options = CompareOptions(
+        rel_tol=args.rel_tol,
+        abs_tol=args.abs_tol,
+        quantity_tolerances=tolerances,
+        fallback_matching=args.fallback_matching,
+    )
+    result = compare_models(_load(args, args.before), _load(args, args.after), options)
     s = result.summary
     lines = [
         f"{result.file_a} -> {result.file_b} (metadata by GlobalId; not geometry / clash detection)",
@@ -374,20 +723,79 @@ def cmd_compare(args: argparse.Namespace) -> int:
     for d in result.changed:
         lines.append(f"~ {d.ifc_class} {d.global_id} {d.name or ''}")
         lines += [f"    {c.field}: {c.before!r} -> {c.after!r}" for c in d.changes]
+    for d in result.uncertain:
+        lines.append(f"? {d.ifc_class} {d.global_id} {d.name or ''} (uncertain: {d.match_reason})")
+        lines += [f"    {c.field}: {c.before!r} -> {c.after!r}" for c in d.changes]
     _emit(args, result.to_dict(), "\n".join(lines))
     changed = s["added"] or s["removed"] or s["changed"]
     return EXIT_CHECK_FAILED if args.fail_on_changes and changed else EXIT_OK
 
 
 def cmd_report(args: argparse.Namespace) -> int:
+    import time
+
+    from bimora.reporting import render
     from bimora.reporting.report import build_report
     from bimora.validation.engine import validate
 
-    model = _load(args, args.file)
+    timings: dict[str, Any] = {}
+    t0 = time.perf_counter()
+    cfg = _config(args)
+    loaded, model = _open(args, args.file, schema_check=args.schema_check)
+    timings["load_and_extract_s"] = time.perf_counter() - t0
+    t = time.perf_counter()
+    validation = validate(model, cfg)
+    timings["validation_s"] = time.perf_counter() - t
+    sections: dict[str, Any] = {}
+    if args.completeness or args.format in ("html", "markdown"):
+        from bimora.quality.completeness import completeness
+
+        t = time.perf_counter()
+        sections["completeness"] = completeness(model, cfg)
+        timings["completeness_s"] = time.perf_counter() - t
+    if args.ids:
+        from bimora.ids.check import check_ids
+
+        t = time.perf_counter()
+        sections["ids"] = check_ids(loaded, args.ids)
+        timings["ids_s"] = time.perf_counter() - t
+    if args.compare_with:
+        from bimora.interoperability.compare import compare_models
+
+        t = time.perf_counter()
+        sections["comparison"] = compare_models(model, _load(args, args.compare_with))
+        timings["comparison_s"] = time.perf_counter() - t
+    if args.geometry:
+        from bimora.geometry.diagnostics import geometry_check
+
+        t = time.perf_counter()
+        sections["geometry"] = geometry_check(loaded, progress=_progress)
+        timings["geometry_s"] = time.perf_counter() - t
+    stats = None
+    if args.timings:
+        timings["total_s"] = time.perf_counter() - t0
+        stats = {k: round(v, 3) for k, v in timings.items()} | {
+            "entities": model.entity_count,
+            "elements": len(model.elements),
+            "findings": len(validation.findings),
+        }
     doc = build_report(
-        model, validate(model, args.config), area_unit=args.area_unit, min_severity=args.min_severity
+        model,
+        validation,
+        area_unit=args.area_unit,
+        min_severity=args.min_severity,
+        statistics=stats,
+        **sections,
     )
-    _write(args.output, json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+    if args.format == "json":
+        payload = json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
+    elif args.format == "html":
+        payload = render.to_html(doc)
+    elif args.format == "markdown":
+        payload = render.to_markdown(doc)
+    else:
+        payload = render.findings_csv(doc)
+    _write(args.output, payload)
     return EXIT_OK
 
 
@@ -466,7 +874,8 @@ def cmd_rules(args: argparse.Namespace) -> int:
         print(json.dumps(rules, indent=2))
     else:
         for r in rules:
-            print(f"{r['rule_id']}  {r['default_severity']:<8} {r['title']}")
+            opt = "" if r["default_enabled"] else "  (profiles / quality)"
+            print(f"{r['rule_id']}  {r['default_severity']:<9}{r['category']:<15}{r['title']}{opt}")
     return EXIT_OK
 
 

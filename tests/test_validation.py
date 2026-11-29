@@ -16,7 +16,7 @@ def test_complete_examples_have_no_findings(
     for model in (ifc4, ifc2x3, revision_b):
         result = validate(model)
         assert result.findings == [], [f.description for f in result.findings]
-        assert result.rules_run == [r["rule_id"] for r in rule_catalog()]
+        assert result.rules_run == [r["rule_id"] for r in rule_catalog() if r["default_enabled"]]
 
 
 def test_incomplete_example_triggers_every_rule_family(incomplete: ModelData) -> None:
@@ -34,7 +34,7 @@ def test_incomplete_example_triggers_every_rule_family(incomplete: ModelData) ->
         "BIM011": 1,
         "BIM012": 2,
     }
-    assert result.counts == {"info": 0, "warning": 10, "error": 7}
+    assert result.counts == {"info": 0, "warning": 10, "error": 7, "critical": 0}
     # errors first
     assert [f.severity for f in result.findings[:7]] == ["error"] * 7
 
@@ -61,6 +61,11 @@ def test_finding_structure(incomplete: ModelData) -> None:
         "description",
         "source_property",
         "recommendation",
+        # added in v0.3.0
+        "category",
+        "source_file",
+        "step_id",
+        "rule_title",
     }
 
 
@@ -131,10 +136,10 @@ def test_invalid_configuration_is_rejected(bad: object) -> None:
 def test_config_file_errors(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="not found"):
         load_config(tmp_path / "missing.json")
-    yaml = tmp_path / "rules.yaml"
-    yaml.write_text("a: 1")
-    with pytest.raises(ConfigError, match=r"\.json or \.toml"):
-        load_config(yaml)
+    ini = tmp_path / "rules.ini"
+    ini.write_text("a: 1")
+    with pytest.raises(ConfigError, match=r"\.json, \.toml or \.yaml"):
+        load_config(ini)
     broken = tmp_path / "broken.json"
     broken.write_text("{")
     with pytest.raises(ConfigError, match="invalid configuration"):

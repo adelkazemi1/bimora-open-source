@@ -3,7 +3,8 @@
 An open-source Python toolkit that reads IFC building models and turns them into checkable, usable data.
 
 !!! note "Status"
-    v0.1.0 is the first release (alpha). The API may change before v1.0.0.
+    Alpha. v0.1.0 and v0.2.0 are prepared but not yet released; v0.3.0 (BIM quality assurance) is in development.
+    The API may change before v1.0.0.
 
 ## What you can do with it
 
@@ -15,12 +16,21 @@ An open-source Python toolkit that reads IFC building models and turns them into
 | Export to JSON or CSV | `bimora export model.ifc --format json` |
 | See what changed between two revisions | `bimora compare a.ifc b.ifc` |
 | Produce one combined report | `bimora report model.ifc --output report.json` |
+| Run a quality-assurance profile | `bimora quality model.ifc --profile architecture` |
+| Check a buildingSMART IDS file | `bimora validate model.ifc --ids requirements.ids` |
+| Measure information completeness | `bimora completeness model.ifc --profile facility-management` |
+| Analyse architecture, structure and MEP together | `bimora federate arch.ifc struct.ifc mep.ifc` |
+| Diagnose geometry data | `bimora geometry-check model.ifc` |
+| Self-contained HTML report | `bimora report model.ifc --format html -o report.html` |
+| Export findings as BCF issues | `bimora issues model.ifc -o issues.bcf` |
 
 Everything is also available from Python — see the [Python API](python-api.md).
 
 !!! warning "What it is not"
-    Validation is an automated data-quality check — **not** building-code compliance checking, engineering approval
-    or professional design verification. Revision comparison is metadata only — **not** clash detection.
+    Validation, profiles, IDS checks and completeness scores are automated data-quality checks against configurable
+    requirements — **not** building-code compliance checking, engineering approval, professional design verification
+    or buildingSMART certification. Revision comparison is metadata only and geometry diagnostics check geometry data
+    — neither is clash detection or geometric alignment verification.
 
 ## Supported formats
 

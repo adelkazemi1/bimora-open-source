@@ -1,0 +1,47 @@
+{
+  "name": "general",
+  "title": "General BIM quality",
+  "description": "Identifiers, hierarchy, containment, relationships, units, naming and basic information for any IFC model.",
+  "note": "Configurable information requirements for BIMORA Open Source. Not a certified standard, building code or regulatory requirement; adapt it to the project's own information requirements.",
+  "rules": {
+    "BIM013": {
+      "enabled": true
+    },
+    "BIM014": {
+      "enabled": true
+    },
+    "BIM015": {
+      "enabled": true
+    },
+    "BIM016": {
+      "enabled": true
+    },
+    "BIM017": {
+      "enabled": true
+    },
+    "BIM018": {
+      "enabled": true
+    },
+    "BIM019": {
+      "enabled": true
+    },
+    "BIM020": {
+      "enabled": true
+    },
+    "BIM021": {
+      "enabled": true
+    },
+    "BIM022": {
+      "enabled": true
+    },
+    "BIM023": {
+      "enabled": true
+    },
+    "BIM024": {
+      "enabled": true
+    },
+    "BIM025": {
+      "enabled": true
+    }
+  }
+}
