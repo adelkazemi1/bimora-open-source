@@ -47,3 +47,15 @@ def test_examples_contain_no_personal_or_client_data() -> None:
         text = p.read_text(encoding="utf-8")
         assert "@" not in text.replace("IfcGuid", ""), p.name  # no e-mail addresses
         assert "BIMORA OS Example" in text or "Example" in text
+
+
+def test_examples_are_schema_valid() -> None:
+    """IfcOpenShell's schema validator accepts every example except the intentional duplicate GlobalId."""
+    import ifcopenshell
+    import ifcopenshell.validate
+
+    for p in sorted(EXAMPLES.glob("*.ifc")):
+        logger = ifcopenshell.validate.json_logger()
+        ifcopenshell.validate.validate(ifcopenshell.open(str(p)), logger, express_rules=False)
+        expected = 1 if p.name == "pavilion-ifc4-incomplete.ifc" else 0
+        assert len(logger.statements) == expected, (p.name, [s.get("message") for s in logger.statements])

@@ -22,6 +22,7 @@ from typing import Any
 import ifcopenshell
 import ifcopenshell.api.aggregate
 import ifcopenshell.api.classification
+import ifcopenshell.api.context
 import ifcopenshell.api.feature
 import ifcopenshell.api.material
 import ifcopenshell.api.owner
@@ -146,10 +147,14 @@ class _Runner:
         ifcopenshell.api.aggregate.assign_object(f, products=list(storeys.values()), relating_object=building)
 
         classification = ifcopenshell.api.classification.add_classification(f, classification=CLASSIFICATION)
+        if v.schema == "IFC2X3":
+            self._ifc2x3_classification(classification)
         spaces: dict[str, Any] = {}
         for storey, number, long_name, net, gross, cls_code in self._spaces():
             sp = self.new("IfcSpace", f"space-{number}", number)
             sp.LongName = long_name
+            if v.schema == "IFC2X3":
+                sp.InteriorOrExteriorSpace = "INTERNAL"  # mandatory in IFC2X3
             if v.incomplete and number == "G02":
                 sp.Name, sp.LongName = None, None
             ifcopenshell.api.aggregate.assign_object(f, products=[sp], relating_object=storeys[storey])
@@ -310,8 +315,29 @@ class _Runner:
             dup = self.new("IfcBuildingElementProxy", "proxy-dup", "Duplicated identifier proxy")
             self._keys[dup.id()] = "wall-GF-N"
             ifcopenshell.api.spatial.assign_container(f, products=[dup], relating_structure=storeys["GF"])
+        if v.schema == "IFC2X3":
+            self._ifc2x3_conformance(project)
         self._finalise()
         return f
+
+    def _ifc2x3_classification(self, classification: Any) -> None:
+        """IFC2X3: Source and Edition are mandatory, and IfcClassification may not be associated with the project
+        (IfcClassificationNotationSelect admits notations and references only)."""
+        classification.Source = "BIMORA Open Source examples"
+        classification.Edition = "1"
+        for rel in list(self.f.get_inverse(classification)):
+            if rel.is_a("IfcRelAssociatesClassification"):
+                self.f.remove(rel)
+
+    def _ifc2x3_conformance(self, project: Any) -> None:
+        """IFC2X3: IfcProject.RepresentationContexts and IfcRoot.OwnerHistory are mandatory."""
+        f = self.f
+        if not project.RepresentationContexts:
+            ifcopenshell.api.context.add_context(f, context_type="Model")
+        history = project.OwnerHistory
+        for e in f.by_type("IfcRoot"):
+            if e.OwnerHistory is None:
+                e.OwnerHistory = history
 
     def _spaces(self) -> list[tuple[str, str, str, float, float, str]]:
         out = []

@@ -32,3 +32,7 @@ First release of the toolkit (alpha).
 - Documentation wrongly stated that quantities defined on element types are not read; they are (occurrence values
   take precedence).
 - README links are absolute so they work on PyPI.
+- `examples/pavilion-ifc2x3-imperial.ifc` was not fully IFC2X3 schema-valid (10 errors from `ifcopenshell.validate`:
+  missing representation context, classification source / edition, a classification associated with the project,
+  interior / exterior flag of spaces, owner history of two relationships). The generator now writes a schema-valid
+  file, and a test checks every example with the validator.
