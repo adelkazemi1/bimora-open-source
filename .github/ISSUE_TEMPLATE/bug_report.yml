@@ -1,0 +1,41 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Do not attach confidential models, client data or credentials.** For security
+        problems use private vulnerability reporting (see SECURITY.md) instead of this form.
+  - type: input
+    id: version
+    attributes:
+      label: bimora-open-source version
+      description: Output of `bimora --version`
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Python version and operating system
+      placeholder: Python 3.12, Windows 11
+    validations:
+      required: true
+  - type: input
+    id: ifc
+    attributes:
+      label: IFC schema and authoring tool (if relevant)
+      placeholder: IFC4, exported from …
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Commands or Python code. A minimal, non-confidential file helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behaviour
+    validations:
+      required: true

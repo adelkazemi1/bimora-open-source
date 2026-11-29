@@ -1,0 +1,21 @@
+# Example validation configuration for `bimora validate --config examples/validation-config.toml`.
+# Keys that are not set keep the built-in defaults (see docs/validation.md).
+
+# Require these properties (PropertySet.Property) on these IFC classes.
+[required_properties]
+IfcWall = ["Pset_WallCommon.IsExternal", "Pset_WallCommon.FireRating"]
+IfcDoor = ["Pset_DoorCommon.IsExternal", "Pset_DoorCommon.FireRating"]
+IfcSpace = ["Pset_SpaceCommon.Reference"]
+
+# Each inner list means "at least one of these quantities must be declared with a positive value".
+[required_quantities]
+IfcSpace = [["NetFloorArea", "GrossFloorArea"]]
+IfcWall = [["NetSideArea", "GrossSideArea"]]
+
+# Turn rules off or change their severity.
+[rules.BIM009]
+severity = "info"
+
+[rules.BIM010]
+enabled = true
+severity = "error"

@@ -1,0 +1,1 @@
+"""Configurable architectural data validation."""

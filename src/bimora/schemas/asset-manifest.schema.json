@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adelkazemi1/bimora-open-source/schemas/asset-manifest.schema.json",
+  "title": "bimora-os.asset-manifest v1",
+  "type": "object",
+  "required": ["format", "format_version", "assets"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "bimora-os.asset-manifest" },
+    "format_version": { "const": "1" },
+    "assets": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "required": ["path", "sha256", "size_bytes"],
+        "additionalProperties": false,
+        "properties": {
+          "path": { "type": "string", "minLength": 1, "maxLength": 1024 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "size_bytes": { "type": "integer", "minimum": 0 },
+          "media_type": { "type": "string" },
+          "links": { "type": "array", "items": { "type": "string", "pattern": "^[0-9A-Za-z_$]{22}$" } },
+          "description": { "type": "string", "maxLength": 2000 }
+        }
+      }
+    }
+  }
+}
