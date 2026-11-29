@@ -43,6 +43,7 @@ class Element:
     long_name: str | None = None
     container_id: str | None = None
     container_class: str | None = None
+    container_name: str | None = None
     container_source: str | None = None  # "direct", "via-host" or None
     containers: list[str] = field(default_factory=list)  # every direct containing structure (GlobalIds)
     storey_id: str | None = None
@@ -87,6 +88,9 @@ class SpatialNode:
     parent_id: str | None = None
     parent_class: str | None = None
     children: list[str] = field(default_factory=list)
+    kind: str = "spatial"  # project, site, facility, facility-part, storey, space, spatial
+    parent_kind: str | None = None
+    predefined_type: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -108,6 +112,8 @@ class ModelData:
     elements: list[Element]
     opening_count: int = 0
     warnings: list[str] = field(default_factory=list)
+    container: str = "step"  # step or ifczip
+    declared_schema: str | None = None  # FILE_SCHEMA as written (for example IFC4X3_ADD2)
 
     def by_class(self, ifc_class: str) -> list[SpatialNode]:
         return [n for n in self.spatial if n.ifc_class == ifc_class]
@@ -119,6 +125,15 @@ class ModelData:
     @property
     def buildings(self) -> list[SpatialNode]:
         return self.by_class("IfcBuilding")
+
+    @property
+    def facilities(self) -> list[SpatialNode]:
+        """Buildings and, in IFC4X3, other facilities (bridges, roads, railways, marine facilities)."""
+        return [n for n in self.spatial if n.kind == "facility"]
+
+    @property
+    def facility_parts(self) -> list[SpatialNode]:
+        return [n for n in self.spatial if n.kind == "facility-part"]
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

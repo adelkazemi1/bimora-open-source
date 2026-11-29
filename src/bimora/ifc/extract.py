@@ -1,6 +1,6 @@
 """Extraction of metadata, hierarchy, properties, quantities, materials and classifications from an IFC model.
 
-Implemented directly against the public IFC schema relationships so that IFC2X3 and IFC4 behave the same:
+Implemented directly against the public IFC schema relationships so that IFC2X3, IFC4 and IFC4X3 behave the same:
 
 * hierarchy: ``IfcRelAggregates`` (Decomposes / IsDecomposedBy)
 * containment: ``IfcRelContainedInSpatialStructure``; doors and windows without their own containment take the
@@ -23,7 +23,36 @@ from bimora.ifc.model import Classification, Element, ModelData, Quantity, Spati
 from bimora.ifc.model import redact_header as _redact
 from bimora.ifc.units import UnitInfo, measurement_system, project_units, unit_info
 
-SPATIAL_CLASSES = ("IfcProject", "IfcSite", "IfcBuilding", "IfcBuildingStorey", "IfcSpace")
+#: Order of spatial kinds in ModelData.spatial (then by STEP id).
+SPATIAL_KIND_ORDER = {
+    "project": 0,
+    "site": 1,
+    "facility": 2,
+    "facility-part": 3,
+    "storey": 4,
+    "space": 5,
+    "spatial": 6,
+}
+
+
+def spatial_kind(e: Any) -> str:
+    """Kind of a spatial entity: project, site, facility (IfcBuilding, IFC4X3 IfcBridge / IfcRoad / …),
+    facility-part (IFC4X3), storey, space, or spatial (other spatial structure elements)."""
+    if e.is_a("IfcProject"):
+        return "project"
+    if e.is_a("IfcSite"):
+        return "site"
+    if e.is_a("IfcBuildingStorey"):
+        return "storey"
+    if e.is_a("IfcSpace"):
+        return "space"
+    if e.is_a("IfcBuilding") or e.is_a("IfcFacility"):
+        return "facility"
+    if e.is_a("IfcFacilityPart"):
+        return "facility-part"
+    return "spatial"
+
+
 _QUANTITY_KIND = {
     "IfcQuantityLength": ("length", "LengthValue", "LENGTHUNIT"),
     "IfcQuantityArea": ("area", "AreaValue", "AREAUNIT"),
@@ -61,6 +90,8 @@ def extract(loaded: LoadedModel) -> ModelData:
         spaces=spaces,
         elements=elements,
         opening_count=openings,
+        container=loaded.container,
+        declared_schema=loaded.declared_schema,
     )
 
 
@@ -108,25 +139,28 @@ def _project(ifc: Any) -> dict[str, Any]:
 
 
 def _spatial(ifc: Any) -> list[SpatialNode]:
+    """Project plus every IfcSpatialStructureElement (site, building / facility, facility part, storey, space)."""
+    entities = [*ifc.by_type("IfcProject"), *ifc.by_type("IfcSpatialStructureElement")]
+    entities.sort(key=lambda e: (SPATIAL_KIND_ORDER[spatial_kind(e)], e.id()))
     nodes: list[SpatialNode] = []
-    for cls in SPATIAL_CLASSES:
-        for e in ifc.by_type(cls):
-            if e.is_a() != cls:
-                continue  # subtypes are visited under their own class
-            parent = _aggregate_parent(e)
-            nodes.append(
-                SpatialNode(
-                    step_id=e.id(),
-                    global_id=_s(e.GlobalId),
-                    ifc_class=e.is_a(),
-                    name=_s(e.Name),
-                    long_name=_s(getattr(e, "LongName", None)),
-                    elevation=_f(getattr(e, "Elevation", None)) if e.is_a("IfcBuildingStorey") else None,
-                    parent_id=_s(parent.GlobalId) if parent is not None else None,
-                    parent_class=parent.is_a() if parent is not None else None,
-                    children=[_s(c.GlobalId) or f"#{c.id()}" for c in _aggregate_children(e)],
-                )
+    for e in entities:
+        parent = _aggregate_parent(e)
+        nodes.append(
+            SpatialNode(
+                step_id=e.id(),
+                global_id=_s(e.GlobalId),
+                ifc_class=e.is_a(),
+                name=_s(e.Name),
+                long_name=_s(getattr(e, "LongName", None)),
+                elevation=_f(getattr(e, "Elevation", None)) if e.is_a("IfcBuildingStorey") else None,
+                parent_id=_s(parent.GlobalId) if parent is not None else None,
+                parent_class=parent.is_a() if parent is not None else None,
+                children=[_s(c.GlobalId) or f"#{c.id()}" for c in _aggregate_children(e)],
+                kind=spatial_kind(e),
+                parent_kind=spatial_kind(parent) if parent is not None else None,
+                predefined_type=_s(getattr(e, "PredefinedType", None)),
             )
+        )
     return nodes
 
 
@@ -174,6 +208,7 @@ def _element(e: Any, units: dict[str, UnitInfo]) -> Element:
         long_name=_s(getattr(e, "LongName", None)),
         container_id=_s(container.GlobalId) if container is not None else None,
         container_class=container.is_a() if container is not None else None,
+        container_name=_s(container.Name) if container is not None else None,
         container_source=source,
         containers=[_s(c.GlobalId) or f"#{c.id()}" for c in containers],
         storey_id=_s(storey.GlobalId) if storey is not None else None,

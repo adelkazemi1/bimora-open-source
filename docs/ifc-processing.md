@@ -8,7 +8,9 @@ Module: `bimora.ifc` (`loader`, `units`, `extract`, `model`).
 
 1. the path exists and is a regular file, and is not empty;
 2. the file is not larger than `max_bytes` (`FileTooLargeError`);
-3. the content starts with `ISO-10303-21;` — ZIP archives (IFC-ZIP) and XML (ifcXML) are recognised and
+3. the content is recognised by its bytes: a STEP file must start with `ISO-10303-21;`; a ZIP archive is read as
+   IFC-ZIP — exactly one `.ifc` entry, read in memory (never extracted) under limits on entries, uncompressed size
+   (same `max_bytes`) and compression ratio, then checked like a plain file; XML (ifcXML) is recognised and
    refused with `UnsupportedFormatError`, whatever the file extension;
 4. the header declares `FILE_SCHEMA`, and the schema is IFC2X3 or IFC4 (`UnsupportedSchemaError` otherwise,
    unless `allow_untested_schema=True`).
@@ -25,7 +27,7 @@ and the extractor tolerates missing attributes and relationships.
 | Header | `FILE_NAME`, `FILE_DESCRIPTION` (may contain author / organisation names) |
 | Project | `IfcProject` Name, LongName, Description, Phase |
 | Units | `IfcProject.UnitsInContext` — SI units (with prefix) and conversion-based units; scale to SI, symbol, measurement system (`metric`, `imperial`, `mixed`, `undeclared`) |
-| Hierarchy | `IfcProject`, `IfcSite`, `IfcBuilding`, `IfcBuildingStorey` (declared Elevation), `IfcSpace` via `IfcRelAggregates` |
+| Hierarchy | `IfcProject` and every `IfcSpatialStructureElement` via `IfcRelAggregates`, each with a *kind*: `site`, `facility` (`IfcBuilding`; in IFC4X3 also `IfcBridge`, `IfcRoad`, `IfcRailway`, `IfcMarineFacility`), `facility-part` (IFC4X3 `IfcFacilityPart` subtypes), `storey` (`IfcBuildingStorey`, declared Elevation), `space` |
 | Elements | every `IfcElement` except features (openings are counted separately) and virtual elements |
 | Identifiers | GlobalId, STEP id, Tag |
 | Classification | IFC class, PredefinedType (USERDEFINED → ObjectType; NOTDEFINED → the type's value), ObjectType, type name |
@@ -37,9 +39,11 @@ and the extractor tolerates missing attributes and relationships.
 
 ## Schema support
 
-Verified: **IFC2X3** and **IFC4**, using files generated with IfcOpenShell (see [examples](examples.md)).
+Verified: **IFC2X3**, **IFC4** and **IFC4X3_ADD2** (as declared in `FILE_SCHEMA`), using files generated with
+IfcOpenShell (see [examples](examples.md)). Files declaring the pre-ADD2 identifier `IFC4X3` are refused; the
+installed IfcOpenShell cannot read them either.
 Exports from Revit, Archicad or other authoring tools have not been verified with this release.
 
 ## Not done
 
-No geometry is processed; quantities are never computed from shapes. IFC-ZIP and ifcXML are not supported.
+No geometry is processed; quantities are never computed from shapes. ifcXML is not supported.

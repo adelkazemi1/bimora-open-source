@@ -176,7 +176,7 @@ def _load_options(c: argparse.ArgumentParser) -> None:
     c.add_argument(
         "--allow-untested-schema",
         action="store_true",
-        help="open schemas other than IFC2X3 / IFC4 (results not verified)",
+        help="try schemas other than the verified ones (results not verified)",
     )
     c.add_argument(
         "--redact-header",

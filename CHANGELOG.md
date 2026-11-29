@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **IFC4X3 (ADD2)** as a verified schema: facilities (`IfcBuilding`, `IfcBridge`, `IfcRoad`, `IfcRailway`,
+  `IfcMarineFacility`) and facility parts in the hierarchy; every spatial node has a `kind`; elements record their
+  container name; statistics by container; inspection counts facilities and facility parts.
+- **IFC-ZIP** input (`.ifczip` or any ZIP with exactly one `.ifc`), read in memory with entry, size and
+  compression-ratio limits.
+- Example models: `pavilion-ifc4x3.ifc`, `footbridge-ifc4x3.ifc` (fictional infrastructure), `pavilion-ifc4.ifczip`.
+
+### Changed
+- Validation BIM003 / BIM007 accept infrastructure models without a building; storeys must belong to an
+  `IfcBuilding`.
+- A file whose schema the installed IfcOpenShell cannot read reports `UnsupportedSchemaError` instead of a parse error.
+
 ## [0.1.0] — not yet released
 
 First release of the toolkit (alpha).

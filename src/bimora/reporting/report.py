@@ -18,6 +18,8 @@ def inspection_summary(model: ModelData) -> dict[str, Any]:
     return {
         "file": model.file_name,
         "schema": model.schema,
+        "declared_schema": model.declared_schema,
+        "container": model.container,
         "size_bytes": model.size_bytes,
         "header": model.header,
         "project": model.project,
@@ -26,6 +28,8 @@ def inspection_summary(model: ModelData) -> dict[str, Any]:
         "counts": {
             "sites": len(model.by_class("IfcSite")),
             "buildings": len(model.buildings),
+            "facilities": len(model.facilities),
+            "facility_parts": len(model.facility_parts),
             "storeys": len(model.storeys),
             "spaces": len(model.spaces),
             "elements": len(model.elements),
@@ -85,7 +89,12 @@ def render_text(summary: dict[str, Any]) -> str:
             f"{k.replace('UNIT', '').lower()}={v.get('symbol') or v.get('name')}"
             for k, v in sorted(summary["units"].items())
         ),
-        f"Hierarchy:   {c['sites']} site(s), {c['buildings']} building(s), {c['storeys']} storey(s), {c['spaces']} space(s)",
+        f"Hierarchy:   {c['sites']} site(s), {c['buildings']} building(s), {c['storeys']} storey(s), {c['spaces']} space(s)"
+        + (
+            f", {c['facilities'] - c['buildings']} other facility(ies), {c['facility_parts']} facility part(s)"
+            if c["facilities"] > c["buildings"] or c["facility_parts"]
+            else ""
+        ),
         f"Elements:    {c['elements']} (+{c['openings']} openings)",
     ]
     for cls, n in c["elements_by_class"].items():

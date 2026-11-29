@@ -158,7 +158,7 @@ def test_missing_units_and_hierarchy_problems(ifc4: ModelData) -> None:
     model.units = {}
     model.spatial = [n for n in model.spatial if n.ifc_class != "IfcBuilding"]
     for s in model.storeys:
-        s.parent_class = "IfcSite"
+        s.parent_class, s.parent_kind = "IfcSite", "site"
     result = validate(model)
     rules = result.by_rule()
     assert rules["BIM008"] == 1
