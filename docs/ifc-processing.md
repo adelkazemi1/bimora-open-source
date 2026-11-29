@@ -31,7 +31,7 @@ and the extractor tolerates missing attributes and relationships.
 | Classification | IFC class, PredefinedType (USERDEFINED → ObjectType; NOTDEFINED → the type's value), ObjectType, type name |
 | Containment | `IfcRelContainedInSpatialStructure`; doors / windows without containment take their host's container via `IfcRelFillsElement` → `IfcRelVoidsElement` (`container_source = "via-host"`); spaces use their aggregation parent |
 | Properties | `IfcPropertySet` on the occurrence and on its type (occurrence values win): single, enumerated, list, bounded and complex properties |
-| Quantities | `IfcElementQuantity` on the occurrence: length, area, volume, count, weight, time; the quantity's own unit or the project unit; SI value; always `source = "declared"` |
+| Quantities | `IfcElementQuantity` on the occurrence and on its type (occurrence values win): length, area, volume, count, weight, time; the quantity's own unit or the project unit; SI value; always `source = "declared"` |
 | Materials | `IfcRelAssociatesMaterial` (occurrence, else type): material, layer set (usage), profile set (usage), constituent set, IFC2X3 material list |
 | Classification references | `IfcRelAssociatesClassification`: system name, identification (`Identification` in IFC4, `ItemReference` in IFC2X3), name |
 
@@ -42,5 +42,4 @@ Exports from Revit, Archicad or other authoring tools have not been verified wit
 
 ## Not done
 
-No geometry is processed; quantities are never computed from shapes. Quantities defined on element types are not
-read. IFC-ZIP and ifcXML are not supported.
+No geometry is processed; quantities are never computed from shapes. IFC-ZIP and ifcXML are not supported.

@@ -172,3 +172,4 @@ dist/
 .coverage.*
 htmlcov/
 coverage.xml
+site/

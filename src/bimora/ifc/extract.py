@@ -20,6 +20,7 @@ from typing import Any
 
 from bimora.ifc.loader import DEFAULT_MAX_BYTES, LoadedModel, load_model
 from bimora.ifc.model import Classification, Element, ModelData, Quantity, SpatialNode
+from bimora.ifc.model import redact_header as _redact
 from bimora.ifc.units import UnitInfo, measurement_system, project_units, unit_info
 
 SPATIAL_CLASSES = ("IfcProject", "IfcSite", "IfcBuilding", "IfcBuildingStorey", "IfcSpace")
@@ -64,10 +65,21 @@ def extract(loaded: LoadedModel) -> ModelData:
 
 
 def read_model(
-    path: str | Path, *, max_bytes: int = DEFAULT_MAX_BYTES, allow_untested_schema: bool = False
+    path: str | Path,
+    *,
+    max_bytes: int = DEFAULT_MAX_BYTES,
+    allow_untested_schema: bool = False,
+    redact_header: bool = False,
 ) -> ModelData:
-    """Open and extract an IFC file in one call."""
-    return extract(load_model(path, max_bytes=max_bytes, allow_untested_schema=allow_untested_schema))
+    """Open and extract an IFC file in one call.
+
+    ``redact_header=True`` replaces the author, organisation and authorisation fields of the file header (which can
+    identify people) with ``"(redacted)"`` in everything derived from the model.
+    """
+    model = extract(load_model(path, max_bytes=max_bytes, allow_untested_schema=allow_untested_schema))
+    if redact_header:
+        model.header = _redact(model.header)
+    return model
 
 
 # ── project and hierarchy ─────────────────────────────────────────────────────
@@ -99,8 +111,6 @@ def _spatial(ifc: Any) -> list[SpatialNode]:
     nodes: list[SpatialNode] = []
     for cls in SPATIAL_CLASSES:
         for e in ifc.by_type(cls):
-            if cls == "IfcSpace" and not e.is_a("IfcSpace"):
-                continue
             if e.is_a() != cls:
                 continue  # subtypes are visited under their own class
             parent = _aggregate_parent(e)

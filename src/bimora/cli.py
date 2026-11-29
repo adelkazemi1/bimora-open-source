@@ -110,7 +110,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="JSON: output file (default: stdout). CSV: output directory (default: current directory)",
     )
     c.add_argument(
-        "--mapping", type=Path, help="CSV field mapping (JSON) — writes one mapped CSV file to --output"
+        "--mapping", type=Path, help="CSV field mapping (JSON): writes one mapped CSV file to --output"
     )
     c.set_defaults(handler=cmd_export)
 
@@ -178,6 +178,11 @@ def _load_options(c: argparse.ArgumentParser) -> None:
         action="store_true",
         help="open schemas other than IFC2X3 / IFC4 (results not verified)",
     )
+    c.add_argument(
+        "--redact-header",
+        action="store_true",
+        help="replace author / organisation names from the IFC header with '(redacted)' in the output",
+    )
 
 
 def _output_options(c: argparse.ArgumentParser) -> None:
@@ -191,7 +196,10 @@ def _load(args: argparse.Namespace, path: Path) -> Any:
     if args.max_size_mb <= 0:
         raise ValueError("--max-size-mb must be positive")
     return read_model(
-        path, max_bytes=int(args.max_size_mb * 1024 * 1024), allow_untested_schema=args.allow_untested_schema
+        path,
+        max_bytes=int(args.max_size_mb * 1024 * 1024),
+        allow_untested_schema=args.allow_untested_schema,
+        redact_header=args.redact_header,
     )
 
 
@@ -410,7 +418,7 @@ def cmd_bcf(args: argparse.Namespace) -> int:
     lines = [f"{summary.file_name}: BCF {summary.version or '?'}, {len(summary.topics)} topic(s)"]
     for t in data["topics"]:
         lines.append(
-            f"  [{t['status'] or '-'}] {t['title'] or '(untitled)'} — {t['comment_count']} comment(s), {len(t['referenced_guids'])} element(s)"
+            f"  [{t['status'] or '-'}] {t['title'] or '(untitled)'} - {t['comment_count']} comment(s), {len(t['referenced_guids'])} element(s)"
         )
     lines += [f"warning: {w}" for w in summary.warnings]
     _emit(args, data, "\n".join(lines))

@@ -23,3 +23,12 @@ First release of the toolkit (alpha).
 - Revision comparison by GlobalId.
 - `bimora` CLI (inspect, validate, spaces, properties, export, compare, report, ids, bcf, manifest, convert, rules).
 - Typed Python API, deterministic example models and generator, pytest suite, GitHub Actions workflows.
+- `--redact-header` option (CLI) and `read_model(redact_header=True)` to remove author / organisation names
+  taken from IFC headers.
+- Example scripts: room schedule, information-requirements check, revision change report.
+- Manual, approval-gated release workflow (Trusted Publishing to TestPyPI / PyPI) and release guide.
+
+### Fixed (during release-candidate audit)
+- Documentation wrongly stated that quantities defined on element types are not read; they are (occurrence values
+  take precedence).
+- README links are absolute so they work on PyPI.

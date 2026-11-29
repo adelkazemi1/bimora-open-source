@@ -8,7 +8,7 @@ summarising spaces and areas, exchanging it as JSON / CSV, and comparing model r
 
 Long-term vision of this repository: open-source tools for BIM interoperability, architectural visualization,
 interactive 3D environments and AI-powered building intelligence. **v0.1.0 covers only the IFC data foundation
-described below**; everything else is planned (see [ROADMAP.md](ROADMAP.md)).
+described below**; everything else is planned (see [ROADMAP.md](https://github.com/adelkazemi1/bimora-open-source/blob/main/ROADMAP.md)).
 
 ## Who it is for
 
@@ -73,7 +73,7 @@ bimora compare examples/pavilion-ifc4.ifc examples/pavilion-ifc4-revision-b.ifc
 bimora report examples/pavilion-ifc4.ifc --output report.json
 ```
 
-More: `bimora --help`, `bimora <command> --help` and [docs/cli.md](docs/cli.md). Add `--json` for
+More: `bimora --help`, `bimora <command> --help` and [docs/cli.md](https://github.com/adelkazemi1/bimora-open-source/blob/main/docs/cli.md). Add `--json` for
 machine-readable output. Exit codes: `0` ok, `1` check failed, `2` usage error, `3` input / configuration
 error, `4` output error.
 
@@ -93,7 +93,7 @@ diff = compare_models("examples/pavilion-ifc4.ifc", "examples/pavilion-ifc4-revi
 print(diff.summary)
 ```
 
-See [docs/python-api.md](docs/python-api.md).
+See [docs/python-api.md](https://github.com/adelkazemi1/bimora-open-source/blob/main/docs/python-api.md).
 
 ## Architecture
 
@@ -115,27 +115,26 @@ The IFC file is parsed once into plain Python records (`ModelData`); every other
 
 - Verified only with IfcOpenShell-generated IFC2X3 / IFC4 files; real exports from authoring tools are untested.
 - No geometry processing: quantities are only those declared in the file; nothing is measured.
-- Quantities attached to element *types* are not read (properties of types are).
 - Large models are processed in memory; the default file size limit is 256 MB (configurable).
 - Revision comparison depends on stable GlobalIds.
 - BCF: metadata only (no snapshots, no writing).
-- Reports may include names and organisations from the IFC header and BCF authors; use `bimora bcf --no-people`
-  to redact BCF authors and assignees.
+- Reports may include names and organisations from the IFC header and BCF authors; use `--redact-header` (IFC)
+  and `bimora bcf --no-people` (BCF) to redact them.
 
 ## Documentation
 
-[Getting started](docs/getting-started.md) · [IFC processing](docs/ifc-processing.md) ·
-[Validation](docs/validation.md) · [Spatial utilities](docs/spatial.md) ·
-[Interoperability](docs/interoperability.md) · [Model comparison](docs/comparison.md) ·
-[CLI reference](docs/cli.md) · [Python API](docs/python-api.md) · [Example datasets](docs/examples.md) ·
-[Development](docs/development.md)
+[Getting started](https://github.com/adelkazemi1/bimora-open-source/blob/main/docs/getting-started.md) · [IFC processing](https://github.com/adelkazemi1/bimora-open-source/blob/main/docs/ifc-processing.md) ·
+[Validation](https://github.com/adelkazemi1/bimora-open-source/blob/main/docs/validation.md) · [Spatial utilities](https://github.com/adelkazemi1/bimora-open-source/blob/main/docs/spatial.md) ·
+[Interoperability](https://github.com/adelkazemi1/bimora-open-source/blob/main/docs/interoperability.md) · [Model comparison](https://github.com/adelkazemi1/bimora-open-source/blob/main/docs/comparison.md) ·
+[CLI reference](https://github.com/adelkazemi1/bimora-open-source/blob/main/docs/cli.md) · [Python API](https://github.com/adelkazemi1/bimora-open-source/blob/main/docs/python-api.md) · [Example datasets](https://github.com/adelkazemi1/bimora-open-source/blob/main/docs/examples.md) ·
+[Development](https://github.com/adelkazemi1/bimora-open-source/blob/main/docs/development.md)
 
 ## Contributing, security and license
 
-- Contributions: [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
-- Security issues: please report privately — see [SECURITY.md](SECURITY.md).
-- License: [MIT](LICENSE). IfcOpenShell is a separately installed dependency under LGPL-3.0-or-later.
+- Contributions: [CONTRIBUTING.md](https://github.com/adelkazemi1/bimora-open-source/blob/main/CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](https://github.com/adelkazemi1/bimora-open-source/blob/main/CODE_OF_CONDUCT.md).
+- Security issues: please report privately — see [SECURITY.md](https://github.com/adelkazemi1/bimora-open-source/blob/main/SECURITY.md).
+- License: [MIT](https://github.com/adelkazemi1/bimora-open-source/blob/main/LICENSE). IfcOpenShell is a separately installed dependency under LGPL-3.0-or-later.
 - Trademarks: IFC and BCF are open standards of buildingSMART International. Revit and Navisworks are trademarks
   of Autodesk, Inc.; Archicad is a trademark of GRAPHISOFT SE. They are named only to describe compatibility;
   this project is not affiliated with or endorsed by them.
-- Roadmap: [ROADMAP.md](ROADMAP.md) · Changes: [CHANGELOG.md](CHANGELOG.md).
+- Roadmap: [ROADMAP.md](https://github.com/adelkazemi1/bimora-open-source/blob/main/ROADMAP.md) · Changes: [CHANGELOG.md](https://github.com/adelkazemi1/bimora-open-source/blob/main/CHANGELOG.md).

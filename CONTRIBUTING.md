@@ -1,7 +1,7 @@
 # Contributing
 
 Thank you for considering a contribution. This project is young; please open an issue to discuss larger changes
-before starting work.
+before starting work. New to open source? Start with [Your first contribution](docs/first-contribution.md).
 
 ## Ground rules
 

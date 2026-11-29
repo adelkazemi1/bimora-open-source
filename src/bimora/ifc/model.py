@@ -60,6 +60,20 @@ class Element:
         return asdict(self)
 
 
+#: Header fields that can identify people or organisations.
+PERSONAL_HEADER_FIELDS = ("author", "organization", "authorization")
+
+
+def redact_header(header: dict[str, Any]) -> dict[str, Any]:
+    """Copy of an IFC header with author, organisation and authorisation replaced by ``"(redacted)"``."""
+    out = dict(header)
+    for key in PERSONAL_HEADER_FIELDS:
+        value = out.get(key)
+        if value:
+            out[key] = ["(redacted)"] if isinstance(value, list) else "(redacted)"
+    return out
+
+
 @dataclass
 class SpatialNode:
     """A project, site, building, storey or space in the aggregation hierarchy."""

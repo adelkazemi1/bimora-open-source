@@ -39,13 +39,20 @@ dev = [
   "pip-audit>=2.7",
   "pyyaml>=6",
 ]
+docs = [
+  "mkdocs>=1.6",
+  "mkdocs-material>=9.5",
+]
 
 [project.scripts]
 bimora = "bimora.cli:main"
 
 [project.urls]
+Homepage = "https://adelkazemi1.github.io/bimora-open-source/"
+Documentation = "https://adelkazemi1.github.io/bimora-open-source/"
 Repository = "https://github.com/adelkazemi1/bimora-open-source"
 Issues = "https://github.com/adelkazemi1/bimora-open-source/issues"
+Changelog = "https://github.com/adelkazemi1/bimora-open-source/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/bimora"]

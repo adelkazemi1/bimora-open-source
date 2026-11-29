@@ -8,6 +8,7 @@ Common options for commands that read an IFC file:
 | --- | --- |
 | `--max-size-mb N` | refuse files larger than N MB (default 256) |
 | `--allow-untested-schema` | open schemas other than IFC2X3 / IFC4 (results not verified) |
+| `--redact-header` | replace author, organisation and authorisation from the IFC header with `(redacted)` |
 | `--json` | machine-readable JSON instead of text |
 | `--output PATH`, `-o` | write to a file instead of standard output (parent folders are created) |
 
