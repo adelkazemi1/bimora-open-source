@@ -1,0 +1,41 @@
+{
+  "name": "interoperability",
+  "title": "IFC interoperability",
+  "description": "Identifiers, relationships, references, units and (with --schema-check) IfcOpenShell schema conformance: problems that make other tools drop or misread data.",
+  "note": "Configurable information requirements for BIMORA Open Source. Not a certified standard, building code or regulatory requirement; adapt it to the project's own information requirements.",
+  "extends": "general",
+  "required_properties": {},
+  "required_quantities": {},
+  "classification_required_for": [],
+  "material_required_for": [],
+  "space_requirements": [],
+  "rules": {
+    "BIM005": {
+      "enabled": false
+    },
+    "BIM006": {
+      "enabled": false
+    },
+    "BIM009": {
+      "enabled": false
+    },
+    "BIM010": {
+      "enabled": false
+    },
+    "BIM011": {
+      "enabled": false
+    },
+    "BIM012": {
+      "enabled": false
+    },
+    "BIM019": {
+      "enabled": false
+    },
+    "BIM020": {
+      "enabled": false
+    },
+    "BIM018": {
+      "severity": "warning"
+    }
+  }
+}

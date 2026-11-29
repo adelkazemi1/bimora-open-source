@@ -50,7 +50,34 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
-      - name: Install
-        run: python -m pip install -e ".[dev]"
-      - name: Pytest with coverage
+      - name: Install (with the optional IDS and YAML extras)
+        run: python -m pip install -e ".[dev,ids,yaml]"
+      - name: Pytest with coverage (IDS, BCF round trip, profiles, federation, geometry, reports, CLI, API)
         run: python -m pytest --cov=bimora --cov-report=term
+      - name: CLI smoke test of the quality-assurance commands
+        shell: bash
+        run: |
+          bimora --quiet quality examples/pavilion-ifc4.ifc --profile architecture --fail-on critical
+          bimora --quiet validate examples/pavilion-ifc4.ifc --ids examples/ids/residential-development.ids
+          bimora --quiet completeness examples/federated/harbour-mep-ifc4.ifc --profile facility-management --min-score 50
+          bimora --quiet federate examples/federated/harbour-architecture-ifc4.ifc examples/federated/harbour-structure-ifc4.ifc examples/federated/harbour-mep-ifc4.ifc --jobs 2 --json -o federation.json
+          bimora --quiet geometry-check examples/geometry/geometry-diagnostics-ifc4.ifc --json -o geometry.json
+          bimora --quiet report examples/pavilion-ifc4-incomplete.ifc --format html --profile general -o report.html
+          bimora --quiet issues examples/pavilion-ifc4-incomplete.ifc --bcf-version 3.0 -o issues.bcf
+          bimora bcf issues.bcf
+
+  minimal:
+    name: Tests without optional extras (Python 3.12)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the package with test tools only (no ifctester, no PyYAML)
+        run: python -m pip install -e . "pytest>=8"
+      - name: Pytest (IDS and YAML tests are skipped; missing extras must give clear errors)
+        run: python -m pytest -q

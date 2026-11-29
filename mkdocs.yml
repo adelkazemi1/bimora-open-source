@@ -1,5 +1,5 @@
 site_name: BIMORA Open Source
-site_description: Open-source Python toolkit for IFC metadata, architectural data validation, spatial summaries and revision comparison.
+site_description: Open-source Python toolkit for IFC metadata, BIM quality assurance, IDS checks, information completeness, revision comparison and reports.
 site_url: https://adelkazemi1.github.io/bimora-open-source/
 repo_url: https://github.com/adelkazemi1/bimora-open-source
 repo_name: adelkazemi1/bimora-open-source
@@ -47,11 +47,25 @@ nav:
       - Interoperability: interoperability.md
       - Model comparison: comparison.md
       - Example datasets: examples.md
+  - Quality assurance:
+      - BIM quality assurance: quality-assurance.md
+      - Validation profiles: profiles.md
+      - IDS validation: ids.md
+      - Information completeness: completeness.md
+      - Federated model analysis: federation.md
+      - Geometry diagnostics: geometry.md
+      - BCF issue export: bcf-export.md
+      - Reports: reports.md
+      - Automated delivery pipelines: pipelines.md
   - Reference:
       - CLI: cli.md
       - Python API: python-api.md
+      - Compatibility matrix: compatibility.md
+      - Performance benchmarks: benchmarks.md
   - Contributing:
       - Development setup: development.md
       - Your first contribution: first-contribution.md
       - Releasing: releasing.md
-  - Release notes v0.1.0: release-notes-v0.1.0.md
+  - Release notes:
+      - v0.3.0 (proposed): release-notes-v0.3.0.md
+      - v0.1.0: release-notes-v0.1.0.md

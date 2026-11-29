@@ -1,0 +1,39 @@
+{
+  "name": "spaces",
+  "title": "Space and room information",
+  "description": "Room numbers, names, storeys, declared areas and categories of every IfcSpace.",
+  "note": "Configurable information requirements for BIMORA Open Source. Not a certified standard, building code or regulatory requirement; adapt it to the project's own information requirements.",
+  "extends": "general",
+  "required_properties": {
+    "IfcSpace": [
+      "Pset_SpaceCommon.Reference"
+    ]
+  },
+  "required_quantities": {
+    "IfcSpace": [
+      [
+        "NetFloorArea",
+        "GrossFloorArea"
+      ]
+    ]
+  },
+  "classification_required_for": [
+    "IfcSpace"
+  ],
+  "material_required_for": [],
+  "space_requirements": [
+    "name",
+    "long_name",
+    "storey",
+    "area",
+    "category"
+  ],
+  "rules": {
+    "BIM010": {
+      "enabled": false
+    },
+    "BIM014": {
+      "enabled": false
+    }
+  }
+}

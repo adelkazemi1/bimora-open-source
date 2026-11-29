@@ -35,6 +35,14 @@ jobs:
           /tmp/clean/bin/bimora --version
           /tmp/clean/bin/bimora inspect examples/pavilion-ifc4.ifc
           /tmp/clean/bin/bimora validate examples/pavilion-ifc4.ifc
+          /tmp/clean/bin/bimora profiles
+          /tmp/clean/bin/bimora quality examples/pavilion-ifc4.ifc --profile general
+          /tmp/clean/bin/bimora report examples/pavilion-ifc4.ifc --format html -o /tmp/report.html
+          /tmp/clean/bin/bimora validate examples/pavilion-ifc4.ifc --ids examples/ids/mep-model.ids && exit 1 || test $? -eq 3
+      - name: Install the wheel with the IDS extra and run an IDS check
+        run: |
+          /tmp/clean/bin/python -m pip install "$(ls dist/*.whl)[ids]"
+          /tmp/clean/bin/bimora validate examples/pavilion-ifc4.ifc --ids examples/ids/residential-development.ids
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist

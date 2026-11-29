@@ -20,7 +20,7 @@ def test_version_and_help(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         main(["--version"])
     assert exc.value.code == 0
-    assert "0.1.0" in capsys.readouterr().out
+    assert "0.3.0" in capsys.readouterr().out
     assert main([]) == 2
     assert "inspect" in capsys.readouterr().out
 

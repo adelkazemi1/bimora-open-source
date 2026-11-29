@@ -16,7 +16,8 @@ from pathlib import Path
 from typing import Any
 
 from bimora.ifc.model import Element, ModelData
-from bimora.validation.config import SEVERITIES, load_config
+from bimora.validation import rules_qa as qa
+from bimora.validation.config import DEFAULT_CONFIG, SEVERITIES, load_config
 
 DISCLAIMER = (
     "Automated data-quality checks only. Not building-code compliance, engineering approval or professional "
@@ -36,6 +37,11 @@ class Finding:
     description: str
     source_property: str | None
     recommendation: str
+    # v0.3.0
+    category: str = ""  # identifiers, spatial, properties, quantities, units, classification, material, ...
+    source_file: str | None = None  # model the finding comes from
+    step_id: int | None = None  # STEP instance id (#123) of the subject
+    rule_title: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -47,6 +53,8 @@ class Rule:
     title: str
     severity: str
     check: Callable[[ModelData, dict[str, Any]], Iterable[tuple[Any, str, str | None, str]]]
+    category: str = "general"
+    default_enabled: bool = True  # False: opt-in (enabled by profiles)
 
 
 @dataclass
@@ -62,8 +70,15 @@ class ValidationResult:
         c = Counter(f.severity for f in self.findings)
         return {s: c.get(s, 0) for s in SEVERITIES}
 
+    @property
+    def profile(self) -> dict[str, Any]:
+        return dict(self.config.get("profile") or {"name": "default", "title": "Default rules", "chain": []})
+
     def by_rule(self) -> dict[str, int]:
         return dict(sorted(Counter(f.rule_id for f in self.findings).items()))
+
+    def by_category(self) -> dict[str, int]:
+        return dict(sorted(Counter(f.category for f in self.findings).items()))
 
     def at_least(self, severity: str) -> list[Finding]:
         """Findings with this severity or a more severe one."""
@@ -73,9 +88,11 @@ class ValidationResult:
         return {
             "file": self.file_name,
             "disclaimer": self.disclaimer,
+            "profile": self.profile,
             "rules_run": self.rules_run,
             "counts": self.counts,
             "by_rule": self.by_rule(),
+            "by_category": self.by_category(),
             "findings": [f.to_dict() for f in self.at_least(min_severity)],
         }
 
@@ -343,24 +360,61 @@ def _quantities(m: ModelData, c: dict[str, Any]) -> Iterator[tuple[Any, str, str
 
 
 RULES: list[Rule] = [
-    Rule("BIM001", "Missing or invalid element identifier", "error", _missing_ids),
-    Rule("BIM002", "Duplicate identifier", "error", _duplicate_ids),
-    Rule("BIM003", "Missing building or facility name", "warning", _building_names),
-    Rule("BIM004", "Missing floor name", "warning", _storey_names),
-    Rule("BIM005", "Missing room name", "warning", _room_names),
-    Rule("BIM006", "Missing property value", "warning", _missing_values),
-    Rule("BIM007", "Invalid spatial relationship", "error", _spatial_relationships),
-    Rule("BIM008", "Inconsistent or missing units", "error", _units),
-    Rule("BIM009", "Missing classification", "warning", _classifications),
-    Rule("BIM010", "Missing material", "warning", _materials),
-    Rule("BIM011", "Incomplete property set", "warning", _psets),
-    Rule("BIM012", "Invalid or missing quantity", "warning", _quantities),
+    Rule("BIM001", "Missing or invalid element identifier", "error", _missing_ids, "identifiers"),
+    Rule("BIM002", "Duplicate identifier", "error", _duplicate_ids, "identifiers"),
+    Rule("BIM003", "Missing building or facility name", "warning", _building_names, "naming"),
+    Rule("BIM004", "Missing floor name", "warning", _storey_names, "naming"),
+    Rule("BIM005", "Missing room name", "warning", _room_names, "spaces"),
+    Rule("BIM006", "Missing property value", "warning", _missing_values, "properties"),
+    Rule("BIM007", "Invalid spatial relationship", "error", _spatial_relationships, "spatial"),
+    Rule("BIM008", "Inconsistent or missing units", "error", _units, "units"),
+    Rule("BIM009", "Missing classification", "warning", _classifications, "classification"),
+    Rule("BIM010", "Missing material", "warning", _materials, "material"),
+    Rule("BIM011", "Incomplete property set", "warning", _psets, "properties"),
+    Rule("BIM012", "Invalid or missing quantity", "warning", _quantities, "quantities"),
+    # v0.3.0 quality-assurance rules: opt-in, enabled by profiles and `bimora quality`
+    Rule("BIM013", "Orphaned element", "error", qa.orphaned, "spatial", False),
+    Rule("BIM014", "Missing building storey assignment", "warning", qa.storey_assignment, "spatial", False),
+    Rule(
+        "BIM015",
+        "Containment in a detached spatial structure",
+        "error",
+        qa.detached_container,
+        "spatial",
+        False,
+    ),
+    Rule("BIM016", "Invalid property type", "warning", qa.property_types, "properties", False),
+    Rule("BIM017", "Invalid quantity value", "warning", qa.quantity_values, "quantities", False),
+    Rule("BIM018", "Inconsistent quantity unit", "info", qa.quantity_units, "units", False),
+    Rule("BIM019", "Incomplete space information", "warning", qa.space_information, "spaces", False),
+    Rule("BIM020", "Inconsistent element naming", "info", qa.naming, "naming", False),
+    Rule("BIM021", "Broken relationship", "critical", qa.broken_relationships, "relationships", False),
+    Rule("BIM022", "Invalid reference", "critical", qa.invalid_references, "relationships", False),
+    Rule("BIM023", "Missing asset identifier", "warning", qa.asset_identifiers, "assets", False),
+    Rule("BIM024", "Missing document reference", "info", qa.documents, "documents", False),
+    Rule(
+        "BIM025",
+        "Schema conformance (IfcOpenShell validator)",
+        "error",
+        qa.schema_conformance,
+        "schema",
+        False,
+    ),
 ]
 
 
-def rule_catalog() -> list[dict[str, str]]:
-    """Rule ids, titles and default severities (for documentation and ``bimora validate --list-rules``)."""
-    return [{"rule_id": r.rule_id, "title": r.title, "default_severity": r.severity} for r in RULES]
+def rule_catalog() -> list[dict[str, Any]]:
+    """Rule ids, titles, categories and default severities (for documentation and ``bimora rules``)."""
+    return [
+        {
+            "rule_id": r.rule_id,
+            "title": r.title,
+            "default_severity": r.severity,
+            "category": r.category,
+            "default_enabled": r.default_enabled,
+        }
+        for r in RULES
+    ]
 
 
 def validate(model: ModelData, config: dict[str, Any] | str | Path | None = None) -> ValidationResult:
@@ -371,26 +425,33 @@ def validate(model: ModelData, config: dict[str, Any] | str | Path | None = None
         config: a configuration dict (already merged), a path to a JSON / TOML file, or ``None`` for defaults.
     """
     cfg = config if isinstance(config, dict) else load_config(config)
+    cfg = {**DEFAULT_CONFIG, **cfg}  # dicts written for earlier versions lack the v0.3.0 keys
     findings: list[Finding] = []
     run: list[str] = []
     for rule in RULES:
         settings = cfg["rules"].get(rule.rule_id, {})
-        if settings.get("enabled", True) is False:
+        if settings.get("enabled", rule.default_enabled) is False:
             continue
+        if rule.rule_id == "BIM025" and model.schema_issues is None:
+            continue  # the schema check was not run for this model
         run.append(rule.rule_id)
         severity = settings.get("severity", rule.severity)
         for subject, description, source, recommendation in rule.check(model, cfg):
+            step = getattr(subject, "step_id", None) if subject is not None else None
             findings.append(
                 Finding(
                     rule_id=rule.rule_id,
                     severity=severity,
-                    element_id=_attr(subject, "global_id")
-                    or (f"#{subject.step_id}" if subject is not None else None),
+                    element_id=_attr(subject, "global_id") or (f"#{step}" if step else None),
                     ifc_class=_attr(subject, "ifc_class"),
                     element_name=_attr(subject, "name"),
                     description=description,
                     source_property=source,
                     recommendation=recommendation,
+                    category=rule.category,
+                    source_file=model.file_name,
+                    step_id=step if isinstance(step, int) and step > 0 else None,
+                    rule_title=rule.title,
                 )
             )
     findings.sort(key=lambda f: (-_RANK[f.severity], f.rule_id, f.element_id or ""))

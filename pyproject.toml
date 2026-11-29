@@ -4,14 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bimora-open-source"
-version = "0.1.0"
-description = "Open-source toolkit for IFC metadata extraction, architectural data validation, spatial summaries and revision comparison."
+version = "0.3.0"
+description = "Open-source toolkit for IFC metadata extraction, BIM quality assurance, IDS checks, information completeness, revision comparison and reports."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "adelkazemi1" }]
-keywords = ["ifc", "bim", "openbim", "validation", "architecture", "aec", "interoperability"]
+keywords = ["ifc", "bim", "openbim", "validation", "ids", "bcf", "quality-assurance", "architecture", "aec", "interoperability"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
@@ -43,6 +43,10 @@ docs = [
   "mkdocs>=1.6",
   "mkdocs-material>=9.5",
 ]
+# buildingSMART IDS checks through IfcOpenShell's ifctester (LGPL-3.0-or-later, not bundled)
+ids = ["ifctester>=0.8.0"]
+# YAML validation profiles
+yaml = ["pyyaml>=6"]
 
 [project.scripts]
 bimora = "bimora.cli:main"
@@ -63,6 +67,7 @@ include = [
   "tests",
   "examples",
   "scripts",
+  "benchmarks",
   "docs",
   "README.md",
   "LICENSE",
@@ -106,5 +111,5 @@ mypy_path = "src"
 packages = ["bimora"]
 
 [[tool.mypy.overrides]]
-module = ["ifcopenshell", "ifcopenshell.*", "jsonschema", "jsonschema.*"]
+module = ["ifcopenshell", "ifcopenshell.*", "jsonschema", "jsonschema.*", "ifctester", "ifctester.*", "yaml"]
 ignore_missing_imports = true

@@ -18,8 +18,10 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+from bimora.ifc.georef import coordinates, discipline_of
+from bimora.ifc.integrity import relationship_issues
 from bimora.ifc.loader import DEFAULT_MAX_BYTES, LoadedModel, load_model
-from bimora.ifc.model import Classification, Element, ModelData, Quantity, SpatialNode
+from bimora.ifc.model import Classification, Element, IntegrityIssue, ModelData, Quantity, SpatialNode
 from bimora.ifc.model import redact_header as _redact
 from bimora.ifc.units import UnitInfo, measurement_system, project_units, unit_info
 
@@ -63,8 +65,11 @@ _QUANTITY_KIND = {
 }
 
 
-def extract(loaded: LoadedModel) -> ModelData:
-    """Build a :class:`ModelData` from an opened model."""
+def extract(loaded: LoadedModel, *, schema_check: bool = False) -> ModelData:
+    """Build a :class:`ModelData` from an opened model.
+
+    ``schema_check=True`` also runs IfcOpenShell's schema validator (see :mod:`bimora.ifc.schema_check`).
+    """
     ifc = loaded.ifc
     units = project_units(ifc)
     spatial = _spatial(ifc)
@@ -92,7 +97,32 @@ def extract(loaded: LoadedModel) -> ModelData:
         opening_count=openings,
         container=loaded.container,
         declared_schema=loaded.declared_schema,
+        coordinates=coordinates(ifc),
+        integrity=relationship_issues(ifc) + _resolve_owners(ifc, loaded.reference_issues),
+        entity_count=len(ifc.entity_names()),
+        schema_issues=_schema_issues(ifc) if schema_check else None,
     )
+
+
+def _schema_issues(ifc: Any) -> list[dict[str, Any]]:
+    from bimora.ifc.schema_check import schema_issues
+
+    return schema_issues(ifc)
+
+
+def _resolve_owners(ifc: Any, issues: Iterable[IntegrityIssue]) -> list[IntegrityIssue]:
+    """Fill in the class name and GlobalId of the instances that hold unresolved references."""
+    out = []
+    for issue in issues:
+        try:
+            owner = ifc.by_id(issue.step_id)
+        except RuntimeError:
+            owner = None
+        if owner is not None:
+            issue.ifc_class = owner.is_a()
+            issue.global_id = _s(getattr(owner, "GlobalId", None)) if hasattr(owner, "GlobalId") else None
+        out.append(issue)
+    return out
 
 
 def read_model(
@@ -101,13 +131,23 @@ def read_model(
     max_bytes: int = DEFAULT_MAX_BYTES,
     allow_untested_schema: bool = False,
     redact_header: bool = False,
+    check_references: bool = True,
+    schema_check: bool = False,
 ) -> ModelData:
     """Open and extract an IFC file in one call.
 
     ``redact_header=True`` replaces the author, organisation and authorisation fields of the file header (which can
     identify people) with ``"(redacted)"`` in everything derived from the model.
     """
-    model = extract(load_model(path, max_bytes=max_bytes, allow_untested_schema=allow_untested_schema))
+    model = extract(
+        load_model(
+            path,
+            max_bytes=max_bytes,
+            allow_untested_schema=allow_untested_schema,
+            check_references=check_references,
+        ),
+        schema_check=schema_check,
+    )
     if redact_header:
         model.header = _redact(model.header)
     return model
@@ -217,7 +257,46 @@ def _element(e: Any, units: dict[str, UnitInfo]) -> Element:
         materials=_materials(e, etype),
         properties=props,
         quantities=quantities,
+        type_id=_s(getattr(etype, "GlobalId", None)) if etype is not None else None,
+        aggregate_parent_id=_gid_of(_aggregate_parent(e)) if not e.is_a("IfcSpace") else None,
+        host_id=_gid_of(_host_of_filling(e)),
+        documents=_documents(e, etype),
+        has_representation=getattr(e, "Representation", None) is not None,
+        representation_types=_representation_types(e),
+        discipline=discipline_of(e),
     )
+
+
+def _gid_of(e: Any) -> str | None:
+    if e is None:
+        return None
+    return _s(getattr(e, "GlobalId", None)) or f"#{e.id()}"
+
+
+def _documents(e: Any, etype: Any) -> list[str]:
+    out: list[str] = []
+    for rel in _associations(e, etype, "IfcRelAssociatesDocument"):
+        d = rel.RelatingDocument
+        if d is None:
+            continue
+        ident = getattr(d, "Identification", None) or getattr(d, "ItemReference", None)
+        ident = ident or getattr(d, "DocumentId", None)
+        label = _s(ident) or _s(getattr(d, "Name", None)) or _s(getattr(d, "Location", None)) or f"#{d.id()}"
+        if label not in out:
+            out.append(label)
+    return out
+
+
+def _representation_types(e: Any) -> list[str]:
+    rep = getattr(e, "Representation", None)
+    if rep is None:
+        return []
+    out = []
+    for r in getattr(rep, "Representations", None) or ():
+        label = f"{r.RepresentationIdentifier or '?'}:{r.RepresentationType or '?'}"
+        if label not in out:
+            out.append(label)
+    return out
 
 
 def _host_of_filling(e: Any) -> Any:

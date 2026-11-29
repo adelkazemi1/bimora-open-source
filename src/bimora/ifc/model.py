@@ -52,6 +52,14 @@ class Element:
     materials: list[str] = field(default_factory=list)
     properties: dict[str, dict[str, PropertyValue]] = field(default_factory=dict)
     quantities: list[Quantity] = field(default_factory=list)
+    # v0.3.0
+    type_id: str | None = None  # GlobalId of the assigned type object (IfcRelDefinesByType)
+    aggregate_parent_id: str | None = None  # GlobalId of the element this one is a part of (IfcRelAggregates)
+    host_id: str | None = None  # GlobalId of the element a door / window fills (IfcRelFillsElement)
+    documents: list[str] = field(default_factory=list)  # IfcRelAssociatesDocument references (id or name)
+    has_representation: bool = False
+    representation_types: list[str] = field(default_factory=list)  # "Body:SweptSolid", "Axis:Curve2D" ...
+    discipline: str = "other"  # architecture | structure | mep | civil | other (see DISCIPLINE_RULES)
 
     def quantity(self, name: str) -> Quantity | None:
         """First declared quantity with this name (case-sensitive, any quantity set)."""
@@ -73,6 +81,19 @@ def redact_header(header: dict[str, Any]) -> dict[str, Any]:
         if value:
             out[key] = ["(redacted)"] if isinstance(value, list) else "(redacted)"
     return out
+
+
+@dataclass
+class IntegrityIssue:
+    """A relationship or reference problem found in the file (see :mod:`bimora.ifc.integrity`)."""
+
+    kind: str  # broken-relationship | invalid-reference | unresolved-reference
+    step_id: int
+    ifc_class: str
+    global_id: str | None
+    attribute: str | None
+    detail: str
+    related: list[str] = field(default_factory=list)  # GlobalIds (or #ids) of the objects involved
 
 
 @dataclass
@@ -114,6 +135,31 @@ class ModelData:
     warnings: list[str] = field(default_factory=list)
     container: str = "step"  # step or ifczip
     declared_schema: str | None = None  # FILE_SCHEMA as written (for example IFC4X3_ADD2)
+    # v0.3.0
+    coordinates: dict[str, Any] = field(default_factory=dict)  # georeferencing metadata as declared
+    integrity: list[IntegrityIssue] = field(default_factory=list)  # broken relationships / references
+    entity_count: int = 0  # number of entity instances in the file
+    schema_issues: list[dict[str, Any]] | None = None  # IfcOpenShell schema validation (None: not run)
+
+    def __post_init__(self) -> None:
+        self._index: ModelIndex | None = None
+
+    @property
+    def index(self) -> ModelIndex:
+        """Lookup tables built once per model (by GlobalId, class and storey)."""
+        if getattr(self, "_index", None) is None:
+            self._index = ModelIndex.build(self)
+        assert self._index is not None
+        return self._index
+
+    def reindex(self) -> None:
+        """Drop the cached index (call after changing elements or spaces in place)."""
+        self._index = None
+
+    def __getstate__(self) -> dict[str, Any]:  # copies and pickles never carry a stale index
+        state = dict(self.__dict__)
+        state["_index"] = None
+        return state
 
     def by_class(self, ifc_class: str) -> list[SpatialNode]:
         return [n for n in self.spatial if n.ifc_class == ifc_class]
@@ -137,3 +183,33 @@ class ModelData:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+class ModelIndex:
+    """Lookup tables over a :class:`ModelData`. Built lazily and cached on the model."""
+
+    def __init__(self) -> None:
+        self.by_global_id: dict[str, Element] = {}
+        self.duplicate_ids: set[str] = set()
+        self.spatial_by_id: dict[str, SpatialNode] = {}
+        self.elements_by_class: dict[str, list[Element]] = {}
+        self.elements_by_storey: dict[str | None, list[Element]] = {}
+        self.elements_by_container: dict[str | None, list[Element]] = {}
+
+    @classmethod
+    def build(cls, model: ModelData) -> ModelIndex:
+        idx = cls()
+        for n in model.spatial:
+            if n.global_id:
+                idx.spatial_by_id.setdefault(n.global_id, n)
+        for e in [*model.elements, *model.spaces]:
+            if e.global_id:
+                if e.global_id in idx.by_global_id:
+                    idx.duplicate_ids.add(e.global_id)
+                else:
+                    idx.by_global_id[e.global_id] = e
+        for e in model.elements:
+            idx.elements_by_class.setdefault(e.ifc_class, []).append(e)
+            idx.elements_by_storey.setdefault(e.storey_id, []).append(e)
+            idx.elements_by_container.setdefault(e.container_id, []).append(e)
+        return idx

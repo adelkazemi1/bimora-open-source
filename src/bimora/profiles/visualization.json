@@ -1,0 +1,47 @@
+{
+  "name": "visualization",
+  "title": "Visualisation asset preparation",
+  "description": "Identifiers, names, materials, storey assignment and units needed to turn a model into a visualisation scene. Geometry diagnostics are run separately (bimora geometry-check).",
+  "note": "Configurable information requirements for BIMORA Open Source. Not a certified standard, building code or regulatory requirement; adapt it to the project's own information requirements.",
+  "extends": "general",
+  "required_properties": {},
+  "required_quantities": {},
+  "classification_required_for": [],
+  "material_required_for": [
+    "IfcWall",
+    "IfcSlab",
+    "IfcDoor",
+    "IfcWindow",
+    "IfcColumn",
+    "IfcBeam",
+    "IfcRoof",
+    "IfcCovering",
+    "IfcFurnishingElement"
+  ],
+  "rules": {
+    "BIM006": {
+      "enabled": false
+    },
+    "BIM009": {
+      "enabled": false
+    },
+    "BIM011": {
+      "enabled": false
+    },
+    "BIM012": {
+      "enabled": false
+    },
+    "BIM016": {
+      "enabled": false
+    },
+    "BIM017": {
+      "enabled": false
+    },
+    "BIM023": {
+      "enabled": false
+    },
+    "BIM024": {
+      "enabled": false
+    }
+  }
+}

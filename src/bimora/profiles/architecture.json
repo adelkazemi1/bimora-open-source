@@ -1,0 +1,46 @@
+{
+  "name": "architecture",
+  "title": "Architectural model delivery",
+  "description": "General quality plus storey assignment, space information, classification and materials of architectural elements.",
+  "note": "Configurable information requirements for BIMORA Open Source. Not a certified standard, building code or regulatory requirement; adapt it to the project's own information requirements.",
+  "extends": "general",
+  "required_properties": {
+    "IfcWall": [
+      "Pset_WallCommon.IsExternal",
+      "Pset_WallCommon.LoadBearing",
+      "Pset_WallCommon.FireRating"
+    ],
+    "IfcDoor": [
+      "Pset_DoorCommon.IsExternal",
+      "Pset_DoorCommon.FireRating"
+    ],
+    "IfcWindow": [
+      "Pset_WindowCommon.IsExternal"
+    ],
+    "IfcSlab": [
+      "Pset_SlabCommon.IsExternal",
+      "Pset_SlabCommon.LoadBearing"
+    ],
+    "IfcSpace": [
+      "Pset_SpaceCommon.Reference"
+    ]
+  },
+  "property_types": {
+    "Pset_WallCommon.IsExternal": "boolean",
+    "Pset_WallCommon.LoadBearing": "boolean",
+    "Pset_WallCommon.FireRating": "string",
+    "Pset_DoorCommon.IsExternal": "boolean",
+    "Pset_DoorCommon.FireRating": "string",
+    "Pset_WindowCommon.IsExternal": "boolean",
+    "Pset_SlabCommon.IsExternal": "boolean",
+    "Pset_SlabCommon.LoadBearing": "boolean",
+    "Pset_SpaceCommon.Reference": "string"
+  },
+  "space_requirements": [
+    "name",
+    "long_name",
+    "storey",
+    "area",
+    "category"
+  ]
+}

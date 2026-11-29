@@ -1,0 +1,39 @@
+{
+  "name": "mep",
+  "title": "MEP model delivery",
+  "description": "General quality plus classification, storey assignment and system information of MEP distribution elements.",
+  "note": "Configurable information requirements for BIMORA Open Source. Not a certified standard, building code or regulatory requirement; adapt it to the project's own information requirements.",
+  "extends": "general",
+  "required_properties": {},
+  "required_quantities": {},
+  "classification_required_for": [
+    "IfcDuctSegment",
+    "IfcPipeSegment",
+    "IfcAirTerminal",
+    "IfcLightFixture",
+    "IfcSanitaryTerminal",
+    "IfcFlowSegment",
+    "IfcFlowTerminal"
+  ],
+  "material_required_for": [
+    "IfcDuctSegment",
+    "IfcPipeSegment"
+  ],
+  "storey_required_for": [
+    "IfcDuctSegment",
+    "IfcPipeSegment",
+    "IfcAirTerminal",
+    "IfcLightFixture",
+    "IfcSanitaryTerminal",
+    "IfcFlowSegment",
+    "IfcFlowTerminal"
+  ],
+  "rules": {
+    "BIM005": {
+      "enabled": false
+    },
+    "BIM019": {
+      "enabled": false
+    }
+  }
+}

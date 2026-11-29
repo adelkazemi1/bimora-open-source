@@ -33,6 +33,8 @@ REQUIRED_WHEEL = [
     "bimora/cli.py",
     "bimora/py.typed",
     "bimora/schemas/model.schema.json",
+    "bimora/profiles/general.json",
+    "bimora/profiles/architecture.json",
 ]
 REQUIRED_SDIST = [
     "LICENSE",
@@ -40,6 +42,8 @@ REQUIRED_SDIST = [
     "pyproject.toml",
     "src/bimora/__init__.py",
     "examples/pavilion-ifc4.ifc",
+    "examples/ids/architectural-model.ids",
+    "examples/federated/harbour-mep-ifc4.ifc",
 ]
 MAX_BYTES = 5 * 1024 * 1024
 
