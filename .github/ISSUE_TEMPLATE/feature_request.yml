@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest an improvement or a new utility.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do, and why is it hard today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Commands, API or output you would like. Reference open standards (IFC, BCF, IDS …) where relevant.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: data
+    attributes:
+      label: Test data
+      options:
+        - label: I can provide a small, non-confidential example file whose redistribution is allowed.

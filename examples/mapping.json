@@ -1,0 +1,13 @@
+{
+  "columns": {
+    "global_id": "GUID",
+    "ifc_class": "Category",
+    "name": "Name",
+    "storey": "Level",
+    "Pset_WallCommon.FireRating": "Fire rating",
+    "Pset_WallCommon.IsExternal": "External",
+    "quantity:NetSideArea": "Net side area (m2)",
+    "quantity:NetFloorArea": "Net floor area (m2)"
+  },
+  "units": "si"
+}

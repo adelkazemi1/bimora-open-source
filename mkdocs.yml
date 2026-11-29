@@ -1,0 +1,57 @@
+site_name: BIMORA Open Source
+site_description: Open-source Python toolkit for IFC metadata, architectural data validation, spatial summaries and revision comparison.
+site_url: https://adelkazemi1.github.io/bimora-open-source/
+repo_url: https://github.com/adelkazemi1/bimora-open-source
+repo_name: adelkazemi1/bimora-open-source
+edit_uri: edit/main/docs/
+docs_dir: docs
+strict: true
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue grey
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue grey
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.details
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Guides:
+      - IFC processing: ifc-processing.md
+      - Validation: validation.md
+      - Spatial utilities: spatial.md
+      - Interoperability: interoperability.md
+      - Model comparison: comparison.md
+      - Example datasets: examples.md
+  - Reference:
+      - CLI: cli.md
+      - Python API: python-api.md
+  - Contributing:
+      - Development setup: development.md
+      - Your first contribution: first-contribution.md
+      - Releasing: releasing.md
+  - Release notes v0.1.0: release-notes-v0.1.0.md

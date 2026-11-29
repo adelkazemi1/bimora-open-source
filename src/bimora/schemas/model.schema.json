@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adelkazemi1/bimora-open-source/schemas/model.schema.json",
+  "title": "bimora-os.model v1",
+  "description": "IFC metadata exported by bimora-open-source. Values are as declared in the source file.",
+  "type": "object",
+  "required": ["format", "format_version", "generator", "file", "project", "units", "measurement_system", "spatial", "spaces", "elements"],
+  "properties": {
+    "format": { "const": "bimora-os.model" },
+    "format_version": { "const": "1" },
+    "generator": { "type": "string" },
+    "file": {
+      "type": "object",
+      "required": ["name", "schema", "size_bytes"],
+      "properties": {
+        "name": { "type": "string" },
+        "schema": { "type": "string" },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "header": { "type": "object" }
+      }
+    },
+    "project": { "type": "object" },
+    "units": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["unit_type", "name", "system"],
+        "properties": {
+          "unit_type": { "type": "string" },
+          "name": { "type": "string" },
+          "si_scale": { "type": ["number", "null"] },
+          "system": { "enum": ["metric", "imperial", "other"] },
+          "symbol": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "measurement_system": { "enum": ["metric", "imperial", "mixed", "other", "undeclared"] },
+    "spatial": { "type": "array", "items": { "$ref": "#/$defs/spatialNode" } },
+    "spaces": { "type": "array", "items": { "$ref": "#/$defs/element" } },
+    "elements": { "type": "array", "items": { "$ref": "#/$defs/element" } },
+    "opening_count": { "type": "integer", "minimum": 0 }
+  },
+  "$defs": {
+    "nullableString": { "type": ["string", "null"] },
+    "spatialNode": {
+      "type": "object",
+      "required": ["step_id", "global_id", "ifc_class", "name"],
+      "properties": {
+        "step_id": { "type": "integer" },
+        "global_id": { "$ref": "#/$defs/nullableString" },
+        "ifc_class": { "type": "string" },
+        "name": { "$ref": "#/$defs/nullableString" },
+        "long_name": { "$ref": "#/$defs/nullableString" },
+        "elevation": { "type": ["number", "null"] },
+        "parent_id": { "$ref": "#/$defs/nullableString" },
+        "parent_class": { "$ref": "#/$defs/nullableString" },
+        "children": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "quantity": {
+      "type": "object",
+      "required": ["name", "value", "kind", "unit", "si_value", "quantity_set", "source"],
+      "properties": {
+        "name": { "type": "string" },
+        "value": { "type": ["number", "null"] },
+        "kind": { "enum": ["length", "area", "volume", "count", "weight", "time"] },
+        "unit": { "$ref": "#/$defs/nullableString" },
+        "si_value": { "type": ["number", "null"] },
+        "quantity_set": { "type": "string" },
+        "source": { "const": "declared" }
+      }
+    },
+    "element": {
+      "type": "object",
+      "required": ["step_id", "global_id", "ifc_class", "name", "properties", "quantities", "materials", "classifications"],
+      "properties": {
+        "step_id": { "type": "integer" },
+        "global_id": { "$ref": "#/$defs/nullableString" },
+        "ifc_class": { "type": "string" },
+        "name": { "$ref": "#/$defs/nullableString" },
+        "storey_id": { "$ref": "#/$defs/nullableString" },
+        "storey_name": { "$ref": "#/$defs/nullableString" },
+        "container_source": { "enum": ["direct", "via-host", "aggregated", null] },
+        "materials": { "type": "array", "items": { "type": "string" } },
+        "classifications": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["system", "identification", "name"]
+          }
+        },
+        "properties": { "type": "object", "additionalProperties": { "type": "object" } },
+        "quantities": { "type": "array", "items": { "$ref": "#/$defs/quantity" } }
+      }
+    }
+  }
+}
