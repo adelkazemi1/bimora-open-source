@@ -81,10 +81,13 @@ def main(argv: list[str] | None = None) -> int:
         files[f"{t['guid']}/markup.bcf"] = _markup(t)
         files[f"{t['guid']}/viewpoint.bcfv"] = _viewpoint(t)
     args.out.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zf:
+    # Platform-independent bytes: zipfile records the creating OS (0 on Windows, 3 elsewhere) and deflate output can
+    # differ between zlib builds, so fix the OS field and store the (small) entries uncompressed.
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as zf:
         for name, text in files.items():
             info = zipfile.ZipInfo(name, date_time=ZIP_DATE)
-            info.compress_type = zipfile.ZIP_DEFLATED
+            info.compress_type = zipfile.ZIP_STORED
+            info.create_system = 3
             info.external_attr = 0o644 << 16
             zf.writestr(info, text.encode("utf-8"))
     print(f"wrote {target}")
