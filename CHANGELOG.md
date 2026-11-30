@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.1.0] — not yet released
+## [0.1.0] — 2026-11-29
 
 First release of the toolkit (alpha).
 
