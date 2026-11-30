@@ -3,7 +3,7 @@
 Only v0.1.0 is implemented. Everything below it is **planned**, not built. Priorities will follow real user
 feedback; versions are released when they are ready, not on fixed dates. Each item lists how "done" is verified.
 
-## v0.1.0 — Foundation (release candidate)
+## v0.1.0 — Foundation (released 2026-11-29)
 IFC2X3 / IFC4 metadata extraction, 12 configurable validation rules, spatial summaries and unit conversion, JSON /
 CSV export, field and identifier mapping, asset manifests, BCF metadata reader, revision comparison by GlobalId,
 CLI and Python API, example datasets and scripts, documentation site, CI on Linux / Windows / macOS.
