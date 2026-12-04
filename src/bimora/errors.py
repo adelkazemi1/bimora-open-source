@@ -12,7 +12,7 @@ class InputError(BimoraError):
 
 
 class UnsupportedFormatError(InputError):
-    """The file is not a supported format (for example IFC-ZIP, ifcXML or a non-IFC file)."""
+    """The file is not a supported format (for example ifcXML, a ZIP without exactly one model, or a non-IFC file)."""
 
 
 class UnsupportedSchemaError(InputError):

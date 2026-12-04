@@ -144,6 +144,9 @@ def element_statistics(model: ModelData) -> dict[str, Any]:
         "by_class": dict(sorted(by_class.items())),
         "by_storey": dict(sorted(by_storey.items())),
         "by_storey_and_class": {k: dict(sorted(v.items())) for k, v in sorted(matrix.items())},
+        "by_container": dict(
+            sorted(Counter(e.container_name or "(not contained)" for e in model.elements).items())
+        ),
         "spaces": len(model.spaces),
         "openings": model.opening_count,
     }

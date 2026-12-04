@@ -126,20 +126,21 @@ def _duplicate_ids(m: ModelData, _c: dict[str, Any]) -> Iterator[tuple[Any, str,
 
 
 def _building_names(m: ModelData, _c: dict[str, Any]) -> Iterator[tuple[Any, str, str | None, str]]:
-    if not m.buildings:
+    if not m.facilities:
         yield (
             None,
-            "The model contains no IfcBuilding.",
+            "The model contains no IfcBuilding (or, in IFC4X3, other IfcFacility such as a bridge or road).",
             None,
-            "Add a building to the spatial structure (Project → Site → Building).",
+            "Add a building or facility to the spatial structure (Project → Site → Building / Facility).",
         )
-    for b in m.buildings:
+    for b in m.facilities:
         if not b.name:
+            label = "Building" if b.ifc_class == "IfcBuilding" else f"Facility ({b.ifc_class})"
             yield (
                 b,
-                "Building has no name.",
+                f"{label} has no name.",
                 "Name",
-                "Name the building in the authoring tool's project information.",
+                "Name the building or facility in the authoring tool's project information.",
             )
 
 
@@ -194,26 +195,34 @@ def _spatial_relationships(m: ModelData, _c: dict[str, Any]) -> Iterator[tuple[A
             None,
             "Export a single project per file.",
         )
+    # expected aggregation parents, by spatial kind (IFC4X3 adds facilities and facility parts)
+    expected_parent: dict[str, tuple[set[str], str]] = {
+        "site": ({"project"}, "IfcProject"),
+        "facility": ({"site", "project", "facility"}, "IfcSite or IfcProject"),
+        "facility-part": ({"facility", "facility-part"}, "a facility or facility part"),
+        "storey": ({"facility"}, "IfcBuilding"),
+        "space": (
+            {"storey", "facility", "facility-part", "space", "site"},
+            "a storey, building, facility part or space",
+        ),
+    }
     for n in m.spatial:
-        expected = {
-            "IfcSite": ("IfcProject",),
-            "IfcBuilding": ("IfcSite", "IfcProject"),
-            "IfcBuildingStorey": ("IfcBuilding",),
-            "IfcSpace": ("IfcBuildingStorey", "IfcBuilding", "IfcSpace", "IfcSite"),
-        }.get(n.ifc_class)
-        if expected is None:
+        rule = expected_parent.get(n.kind)
+        if rule is None:
             continue
+        kinds, label = rule
+        bad_storey_parent = n.kind == "storey" and n.parent_class not in (None, "IfcBuilding")
         if n.parent_class is None:
             yield (
                 n,
                 f"{n.ifc_class} is not part of the spatial hierarchy (no IfcRelAggregates parent).",
                 "Decomposes",
-                f"Aggregate it under {' or '.join(expected)}.",
+                f"Aggregate it under {label}.",
             )
-        elif n.parent_class not in expected:
+        elif n.parent_kind not in kinds or bad_storey_parent:
             yield (
                 n,
-                f"{n.ifc_class} is aggregated under {n.parent_class}; expected {' or '.join(expected)}.",
+                f"{n.ifc_class} is aggregated under {n.parent_class}; expected {label}.",
                 "Decomposes",
                 "Fix the spatial hierarchy in the authoring tool.",
             )
@@ -336,7 +345,7 @@ def _quantities(m: ModelData, c: dict[str, Any]) -> Iterator[tuple[Any, str, str
 RULES: list[Rule] = [
     Rule("BIM001", "Missing or invalid element identifier", "error", _missing_ids),
     Rule("BIM002", "Duplicate identifier", "error", _duplicate_ids),
-    Rule("BIM003", "Missing building name", "warning", _building_names),
+    Rule("BIM003", "Missing building or facility name", "warning", _building_names),
     Rule("BIM004", "Missing floor name", "warning", _storey_names),
     Rule("BIM005", "Missing room name", "warning", _room_names),
     Rule("BIM006", "Missing property value", "warning", _missing_values),

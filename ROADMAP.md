@@ -9,6 +9,8 @@ CSV export, field and identifier mapping, asset manifests, BCF metadata reader, 
 CLI and Python API, example datasets and scripts, documentation site, CI on Linux / Windows / macOS.
 
 ## v0.2.0 — Broader IFC support
+IFC4X3 (ADD2) and IFC-ZIP are implemented and tested on a development branch (not yet released).
+
 | Item | Done when |
 | --- | --- |
 | **IFC4X3** (ADD2) as a verified schema: facility hierarchy (`IfcFacility`, `IfcFacilityPart`), new spatial and element classes | example models in IFC4X3, extraction / validation / comparison tests pass, schema moved to the verified list |

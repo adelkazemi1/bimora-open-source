@@ -21,6 +21,8 @@ credit reporters who wish to be named. There is no bug bounty.
 The toolkit treats every input as untrusted:
 
 - IFC files: size limit (default 256 MB), STEP header check before parsing, schema allow-list.
+- IFC-ZIP archives: read in memory only (never extracted); exactly one `.ifc` entry; limits on entries, uncompressed
+  size and compression ratio; the contained file passes the same checks as a plain IFC file.
 - BCF archives: read in memory only (never extracted), limits on entries, entry size, total size and compression
   ratio; XML with DTD or entity declarations and non-UTF-8 XML are refused.
 - Asset manifests: relative paths only, `..`, absolute paths and symbolic links refused.

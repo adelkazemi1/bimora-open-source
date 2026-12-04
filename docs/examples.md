@@ -10,6 +10,9 @@ included. See [examples/README.md](https://github.com/adelkazemi1/bimora-open-so
 | `pavilion-ifc2x3-imperial.ifc` | the same building in IFC2X3 with feet / ft² / ft³ |
 | `pavilion-ifc4-revision-b.ifc` | a second revision for `bimora compare` |
 | `pavilion-ifc4-incomplete.ifc` | intentionally incomplete — triggers every validation rule family except BIM001 |
+| `pavilion-ifc4x3.ifc` | the pavilion in IFC4X3 (ADD2) |
+| `footbridge-ifc4x3.ifc` | fictional IFC4X3 footbridge — an infrastructure facility without a building |
+| `pavilion-ifc4.ifczip` | the IFC4 pavilion packed as IFC-ZIP |
 | `pavilion-issues-bcf21.bcf` | two fictional BCF 2.1 issues referencing pavilion elements (`bimora bcf`) |
 
 ## Example scripts

@@ -12,11 +12,11 @@ Module: `bimora.validation` · CLI: `bimora validate` · API: `validate_model()`
 | --- | --- | --- |
 | BIM001 | error | element / spatial entity without a GlobalId, or a GlobalId that is not a 22-character IFC GlobalId |
 | BIM002 | error | the same GlobalId used by more than one entity |
-| BIM003 | warning | no building in the model, or a building without a name |
+| BIM003 | warning | no building (or, in IFC4X3, other facility) in the model, or a building / facility without a name |
 | BIM004 | warning | building storey without a name |
 | BIM005 | warning | space without Name and LongName, or without LongName |
 | BIM006 | warning | property present with an empty value |
-| BIM007 | error | not exactly one project; site / building / storey / space with no or an unexpected aggregation parent; element not contained in a storey or space, or contained in several |
+| BIM007 | error | not exactly one project; site / facility / facility part / storey / space with no or an unexpected aggregation parent (storeys must belong to an `IfcBuilding`); element not contained in a spatial structure, or contained in several |
 | BIM008 | error | no units, missing length / area / volume unit, or metric and imperial mixed |
 | BIM009 | warning | no classification reference on the classes listed in `classification_required_for` |
 | BIM010 | warning | no material on the classes listed in `material_required_for` |

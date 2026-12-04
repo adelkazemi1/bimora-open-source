@@ -19,8 +19,8 @@ from bimora import (
 from tests.conftest import IFC2X3, IFC4
 
 
-def test_verified_schemas_are_exactly_ifc2x3_and_ifc4() -> None:
-    assert frozenset({"IFC2X3", "IFC4"}) == VERIFIED_SCHEMAS
+def test_verified_schemas() -> None:
+    assert frozenset({"IFC2X3", "IFC4", "IFC4X3_ADD2"}) == VERIFIED_SCHEMAS
 
 
 @pytest.mark.parametrize(("path", "schema"), [(IFC4, "IFC4"), (IFC2X3, "IFC2X3")])
@@ -57,7 +57,6 @@ def test_size_limit() -> None:
 @pytest.mark.parametrize(
     ("content", "message"),
     [
-        (b"PK\x03\x04rest", "ZIP"),
         (b'<?xml version="1.0"?><ifcXML/>', "XML"),
         (b"hello world", "ISO-10303-21"),
     ],
@@ -77,15 +76,17 @@ def test_missing_file_schema(tmp_path: Path) -> None:
 
 
 def test_untested_schema_refused_unless_allowed(tmp_path: Path) -> None:
+    # plain "IFC4X3" (the pre-ADD2 identifier) is not a verified schema
     m = ifcopenshell.file(schema="IFC4X3")
     m.createIfcProject(ifcopenshell.guid.new(), None, "X3")
     p = tmp_path / "x3.ifc"
     m.write(str(p))
+    p.write_text(p.read_text().replace("'IFC4X3_ADD2'", "'IFC4X3'"))
     with pytest.raises(UnsupportedSchemaError, match="not been verified"):
         load_model(p)
-    model = read_model(p, allow_untested_schema=True)
-    assert model.schema.startswith("IFC4X3")
-    assert model.project["name"] == "X3"
+    # allowed, but this IfcOpenShell build cannot read it: a clear schema error instead of a crash
+    with pytest.raises(UnsupportedSchemaError, match="not supported by the installed IfcOpenShell"):
+        read_model(p, allow_untested_schema=True)
 
 
 def test_unparseable_body_raises_parse_error(tmp_path: Path) -> None:
